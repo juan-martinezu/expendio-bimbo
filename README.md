@@ -10,7 +10,7 @@ Sitio web estático para ver los productos disponibles y hacer pedidos para reco
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
 2. **SQL Editor** → pega y corre `supabase/schema.sql`, después `supabase/seed.sql` (inventario inicial) y `supabase/imagenes.sql` (fotos).
 3. **Authentication → Users → Add user**: tu correo y una contraseña (marca *Auto Confirm User*).
-4. **Authentication → Sign In / Providers**: desactiva *Allow new users to sign up*.
+4. **Authentication → Sign In / Providers**: desactiva *Allow new users to sign up* (si vas a usar cuentas de comprador, déjalo activado y con *Confirm email* encendido; registrarse no da permiso de administrador).
 5. En **SQL Editor** dale permiso de administrador a tu usuario:
    ```sql
    insert into public.admins select id from auth.users where email = 'TU_CORREO';
@@ -42,6 +42,18 @@ Las ventas de mostrador se descuentan a mano (cambia la existencia).
 7. Prueba con las cuentas y tarjetas de prueba de Mercado Pago. Después cambia `MP_ACCESS_TOKEN` (y la clave secreta) por los productivos y haz una compra real chica.
 
 Nunca pongas el Access Token en `config.js` ni en el repositorio.
+
+## Cuentas de comprador (opcional, gratis)
+
+El cliente puede pedir sin cuenta. Con cuenta ve *Mis pedidos* y sus tickets. El botón *Entrar* aparece solo cuando hay un proveedor activado.
+
+1. Vuelve a correr `supabase/schema.sql`.
+2. Supabase → **Authentication → Sign In / Providers**: activa *Allow new users to sign up* y deja *Confirm email* encendido.
+3. Supabase → **Authentication → URL Configuration**: *Site URL* = dirección pública de la tienda; en *Redirect URLs* agrega esa misma dirección.
+4. **Google**: en [console.cloud.google.com](https://console.cloud.google.com) crea un proyecto → **Google Auth Platform** (pantalla de consentimiento: *External*, publícala) → **Clients → Create client → Web application**. En *Authorized redirect URIs* pega la *Callback URL* que muestra Supabase en el proveedor Google (`https://TU-PROYECTO.supabase.co/auth/v1/callback`). Copia *Client ID* y *Client Secret* en Supabase y activa el proveedor.
+5. **Facebook** (si lo quieres): en [developers.facebook.com](https://developers.facebook.com) crea una app con *Facebook Login*, pide el permiso `email`, pon la misma *Callback URL*, la dirección de `privacidad.html` como política de privacidad y publica la app. Copia *App ID* y *App Secret* en Supabase.
+
+Revisa el texto de `privacidad.html` antes de publicarlo. Si un cliente pide borrar su cuenta: Supabase → **Authentication → Users** → eliminar (sus pedidos quedan sin cuenta; para borrar también su nombre y teléfono, edita la tabla `orders`).
 
 ## Logo
 

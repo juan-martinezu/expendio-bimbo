@@ -273,6 +273,8 @@ function payTag(o){
  if(o.estado!=="pendiente")return "";
  return `<span class="tag low">${o.pago==="Mercado Pago"?"Esperando pago":"Paga en tienda"}</span>`;
 }
+const ticketUrl=o=>new URL("index.html?ticket="+o.clave,location.href).href;
+const waTicket=o=>"https://wa.me/"+(o.telefono.length===10?"52":"")+o.telefono+"?text="+encodeURIComponent(`Hola ${o.cliente}, este es tu ticket ${o.folio}:\n${ticketUrl(o)}`);
 async function loadOrders(){
  let query=sb.from("orders").select("*, order_items(*)").order("created_at",{ascending:false}).limit(100);
  const f=$("#state").value;
@@ -282,10 +284,11 @@ async function loadOrders(){
  orders=data;
  $("#orders").innerHTML=orders.map(o=>`<article class="card" data-id="${o.id}">
   <div class="head"><div class="t"><h3>${esc(o.folio)} · ${money(o.total)}</h3><small>${esc(new Date(o.created_at).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}))}</small></div>
-  ${payTag(o)}<span class="tag ${o.estado==="entregado"?"ok":o.estado==="cancelado"?"no":"low"}">${esc(o.estado)}</span></div>
+  ${o.user_id?`<span class="tag ok">Con cuenta</span>`:""}${payTag(o)}<span class="tag ${o.estado==="entregado"?"ok":o.estado==="cancelado"?"no":"low"}">${esc(o.estado)}</span></div>
   <div><b>${esc(o.cliente)}</b> · <a href="tel:${esc(o.telefono)}">${esc(o.telefono)}</a><br>
   ${o.modo==="domicilio"?"A domicilio: "+esc(o.direccion):"Recoge en tienda: "+esc(o.hora)}<br>Pago: ${esc(o.pago)}${o.mp_payment?" · operación "+esc(o.mp_payment):""}${o.notas?"<br>Notas: "+esc(o.notas):""}</div>
   <table>${o.order_items.map(i=>`<tr><td>${i.cantidad} × ${esc(i.nombre)} (${esc(i.marca)})</td><td>${money(i.importe)}</td></tr>`).join("")}${Number(o.envio)?`<tr><td>Envío</td><td>${money(o.envio)}</td></tr>`:""}</table>
+  ${o.clave?`<div class="acts"><a href="${esc(ticketUrl(o))}" target="_blank">Ver ticket</a><a href="${esc(waTicket(o))}" target="_blank" rel="noopener noreferrer">Enviar ticket al cliente por WhatsApp</a></div>`:""}
   ${o.estado==="pendiente"?`<div class="acts"><button class="btn" type="button" data-act="deliver_order" ${unpaid(o)?"disabled":""}>Marcar entregado</button><button class="btn alt" type="button" data-act="cancel_order">Cancelar (regresa existencia)</button></div>`:""}
  </article>`).join("")||`<p class="soft">No hay pedidos.</p>`;
 }

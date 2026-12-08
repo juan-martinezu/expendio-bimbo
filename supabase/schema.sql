@@ -49,6 +49,9 @@ alter table public.orders add column if not exists pago_estado text not null def
 alter table public.orders add column if not exists mp_preference text;
 alter table public.orders add column if not exists mp_payment    text;
 alter table public.orders add column if not exists pagado_at     timestamptz;
+-- Cuenta del comprador (null = compró sin cuenta).
+alter table public.orders add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists orders_user on public.orders (user_id, created_at desc);
 
 create table if not exists public.order_items (
   id          bigint generated always as identity primary key,
@@ -98,6 +101,13 @@ create policy pedidos_admin_ver on public.orders for select to authenticated usi
 drop policy if exists partidas_admin_ver on public.order_items;
 create policy partidas_admin_ver on public.order_items for select to authenticated using (public.is_admin());
 
+-- El comprador con cuenta ve solo sus pedidos.
+drop policy if exists pedidos_cliente_ver on public.orders;
+create policy pedidos_cliente_ver on public.orders for select to authenticated using (user_id = auth.uid());
+drop policy if exists partidas_cliente_ver on public.order_items;
+create policy partidas_cliente_ver on public.order_items for select to authenticated
+  using (exists (select 1 from public.orders o where o.id = order_id and o.user_id = auth.uid()));
+
 grant select on public.products to anon, authenticated;
 grant insert, update on public.products to authenticated;
 grant select on public.orders, public.order_items to authenticated;
@@ -134,8 +144,8 @@ begin
       raise exception 'El pedido está vacío o es demasiado grande.';
     end if;
 
-    insert into orders (clave, cliente, telefono, modo, hora, pago, notas)
-    values (v_clave, v_nombre, v_tel, v_modo,
+    insert into orders (clave, user_id, cliente, telefono, modo, hora, pago, notas)
+    values (v_clave, auth.uid(), v_nombre, v_tel, v_modo,
             left(coalesce(cliente->>'hora',''), 40),
             v_pago,
             left(trim(coalesce(cliente->>'notas','')), 500))
@@ -183,11 +193,15 @@ begin
 end $$;
 
 /* ---------- pago en línea ---------- */
--- Estado de un pedido para el cliente. La clave (uuid al azar) solo la conoce quien lo hizo.
+-- Estado y ticket de un pedido. La clave (uuid al azar) la tiene quien lo hizo y quien reciba su ticket.
 create or replace function public.order_status(p_clave uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('folio', folio, 'total', total, 'hora', hora, 'estado', estado, 'pago', pago, 'pago_estado', pago_estado)
-  from orders where clave = p_clave
+  select jsonb_build_object('folio', o.folio, 'total', o.total, 'hora', o.hora, 'estado', o.estado, 'pago', o.pago, 'pago_estado', o.pago_estado,
+    'cliente', o.cliente, 'tel_fin', right(o.telefono, 4), 'notas', o.notas, 'creado', o.created_at,
+    'partidas', (select jsonb_agg(jsonb_build_object(
+                   'nombre', i.nombre, 'marca', i.marca, 'cantidad', i.cantidad, 'importe', i.importe) order by i.id)
+                 from order_items i where i.order_id = o.id))
+  from orders o where o.clave = p_clave
 $$;
 
 -- La llama solo la función mp-webhook, con datos consultados directamente a Mercado Pago.

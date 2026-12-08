@@ -32,7 +32,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top .wrap{display:flex;align-items:center;gap:14px;padding:10px max(5vw,16px);flex-wrap:wrap}
 .logo{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;font-size:24px;text-decoration:none;display:flex;align-items:center;gap:8px}
 .top nav{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}.top nav a{text-decoration:none;font-weight:700}
-.cartbtn{background:#fff;color:var(--brand)}.logo img{height:44px;width:auto;display:block}.badge{background:var(--red);color:#fff;border-radius:999px;padding:0 8px;font-size:14px}
+.cartbtn{background:#fff;color:var(--brand)}.acctbtn{background:transparent;box-shadow:inset 0 0 0 2px #fff}.logo img{height:44px;width:auto;display:block}.badge{background:var(--red);color:#fff;border-radius:999px;padding:0 8px;font-size:14px}
 /* hero */
 .hero{background:linear-gradient(160deg,var(--brand),var(--brand2));color:#fff}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:center}
@@ -96,8 +96,17 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:800
 .err{color:var(--red);font-weight:700;font-size:14px}
 .done{text-align:center;display:grid;gap:12px}.folio{font-family:"Baloo 2",system-ui,sans-serif;font-size:34px;font-weight:800}
 .hide{display:none!important}
+/* cuenta del comprador */
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(420px,94vw);max-height:90dvh;padding:18px}
+dialog::backdrop{background:rgba(20,10,5,.5)}
+#acct .btn{width:100%;margin-top:10px}#acct .line{grid-template-columns:minmax(0,1fr) auto}
+/* ticket digital (?ticket=clave) */
+#tk{max-width:420px;margin:0 auto;padding:20px 16px;display:grid;gap:12px}
+#tk .head{text-align:center}#tk .line{grid-template-columns:minmax(0,1fr) auto}
+body.viendo-ticket>:not(#tk){display:none!important}
+@media print{:root{color-scheme:light}#tk .noprint{display:none}}
 @media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.cols,.steps{grid-template-columns:1fr}.top nav{display:none}}
-@media(max-width:600px){.top .wrap{flex-wrap:nowrap;gap:10px}.logo{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.logo img{height:44px}.cartbtn{margin-left:auto;flex:none;padding:8px 14px}.cats{top:64px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.p .foot{flex-direction:column;align-items:stretch}.p .foot .btn,.qty{justify-content:space-between;width:100%}.price{font-size:21px}}
+@media(max-width:600px){.top .wrap{flex-wrap:nowrap;gap:10px}.logo{font-size:17px;line-height:1.05;overflow:hidden}.logo img{height:44px}.cartbtn{margin-left:auto;flex:none;padding:8px 14px}.acctbtn{margin-left:auto;flex:none;width:44px;padding:0}.acctbtn span{display:none}.acctbtn:not(.hide)+.cartbtn{margin-left:0}.cats{top:64px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.p .foot{flex-direction:column;align-items:stretch}.p .foot .btn,.qty{justify-content:space-between;width:100%}.price{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.drawer,.shade{transition:none}}
 </style>
 </head>
@@ -105,6 +114,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:800
 <header class="top"><div class="wrap">
   <a class="logo" href="#inicio"><img src="assets/logo.png" alt="" onerror="this.remove()"><span id="storeName">Expendio</span></a>
   <nav><a href="#productos">Productos</a><a href="#como">Cómo pedir</a><a href="#visitanos">Visítanos</a></nav>
+  <button class="btn acctbtn hide" id="openAcct" type="button" aria-label="Entrar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg><span id="acctLbl">Entrar</span></button>
   <button class="btn cartbtn" id="openCart" aria-label="Abrir carrito">Mi pedido <span class="badge" id="count">0</span></button>
 </div></header>
 
@@ -169,7 +179,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:800
   </div>
 </div></section>
 
-<footer class="band"><div class="wrap"><div><strong id="footName"></strong><br><span class="note" style="color:#cdb7a0">Expendio autorizado de productos Bimbo. Las marcas mencionadas pertenecen a sus respectivos dueños.</span></div><div>© <span id="yr"></span> · <a href="admin.html" rel="nofollow" style="color:#cdb7a0">Administración</a></div></div></footer>
+<footer class="band"><div class="wrap"><div><strong id="footName"></strong><br><span class="note" style="color:#cdb7a0">Expendio autorizado de productos Bimbo. Las marcas mencionadas pertenecen a sus respectivos dueños.</span></div><div>© <span id="yr"></span> · <a href="privacidad.html" style="color:#cdb7a0">Aviso de privacidad</a> · <a href="admin.html" rel="nofollow" style="color:#cdb7a0">Administración</a></div></div></footer>
 
 <div class="shade" id="shade"></div>
 <aside class="drawer" id="drawer" aria-label="Mi pedido" aria-hidden="true">
@@ -196,13 +206,35 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:800
       <p id="doneTxt"></p>
       <p class="err" id="doneErr" role="alert"></p>
       <button class="btn hide" id="payBtn" type="button">Pagar con Mercado Pago</button>
-      <a class="btn hide" id="waBtn" href="#">Avisar por WhatsApp</a>
+      <a class="btn hide" id="waBtn" href="#">Enviar pedido por WhatsApp</a>
+      <a class="btn alt hide" id="tkBtn" href="#" target="_blank">Ver mi ticket</a>
       <button class="btn alt hide" id="checkBtn" type="button">Ya pagué: revisar</button>
       <p class="note" id="waNum"></p>
       <button class="btn alt" id="newBtn" type="button">Hacer otro pedido</button>
     </div>
   </div>
 </aside>
+
+<dialog id="acct" aria-labelledby="acctTitle">
+  <h3 id="acctTitle">Entrar</h3>
+  <div id="loginView">
+    <p>Con tu cuenta ves tus pedidos y tickets. También puedes pedir sin cuenta.</p>
+    <p class="err hide" id="inApp">Para entrar con Google abre esta página en Chrome o Safari.</p>
+    <button class="btn hide" type="button" data-provider="google">Continuar con Google</button>
+    <button class="btn hide" type="button" data-provider="facebook">Continuar con Facebook</button>
+    <p class="note">Al entrar aceptas el <a href="privacidad.html">aviso de privacidad</a>.</p>
+  </div>
+  <div id="userView" class="hide">
+    <p id="userName"></p>
+    <b>Mis pedidos</b>
+    <div id="myOrders"></div>
+    <button class="btn alt" type="button" id="signOut">Salir</button>
+  </div>
+  <p class="err" id="acctErr" role="alert"></p>
+  <button class="btn alt" type="button" id="closeAcct">Cerrar</button>
+</dialog>
+
+<main id="tk" class="hide" aria-live="polite"></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -229,7 +261,7 @@ let cart={};try{cart=JSON.parse(localStorage.getItem(K)||"{}")||{}}catch(e){cart
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(cart))}catch(e){}};
 let cat="Todo",PRODUCTS=[],status="loading";
 const loaded=new Set(); /* fotos ya cargadas: no parpadean al redibujar */
-const sb=window.supabase&&window.SUPABASE&&SUPABASE.url&&SUPABASE.anonKey?window.supabase.createClient(SUPABASE.url,SUPABASE.anonKey):null;
+const sb=window.supabase&&window.SUPABASE&&SUPABASE.url&&SUPABASE.anonKey?window.supabase.createClient(SUPABASE.url,SUPABASE.anonKey,{auth:{storageKey:"expendio-cliente-auth"}}):null; /* sesión aparte de admin.html */
 async function loadProducts(){
  try{
   if(!sb)throw new Error("Falta configurar Supabase en config.js");
@@ -312,13 +344,15 @@ const uuid=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-10
 const payMode=()=>document.querySelector('input[name=pay]:checked').value;
 const sendLabel=()=>payMode()==="Mercado Pago"?"Pagar con Mercado Pago":"Apartar pedido";
 document.querySelectorAll("input[name=pay]").forEach(r=>r.addEventListener("change",()=>$("#send").textContent=sendLabel()));
-const showInStore=(folio,hora,msg)=>showDone("Pedido apartado",`Pagas al recoger en tienda: ${hora}`,{folio,wa:msg+"\nPago: al recoger en tienda"});
+const showInStore=(folio,hora,msg,clave)=>showDone("Pedido apartado",`Pagas al recoger en tienda: ${hora}`,{folio,clave,wa:msg+"\nPago: al recoger en tienda"});
 const remember=()=>{try{order?localStorage.setItem(PK,JSON.stringify(order)):localStorage.removeItem(PK)}catch(e){}};
 
-function showDone(title,text,{folio="",pay=false,wa="",check=false}={}){
+const ticketUrl=clave=>new URL("index.html?ticket="+clave,location.href).href;
+function showDone(title,text,{folio="",pay=false,wa="",check=false,clave=""}={}){
  $("#doneTitle").textContent=title;$("#doneTxt").textContent=text;$("#folio").textContent=folio;$("#doneErr").textContent="";
  $("#payBtn").classList.toggle("hide",!pay);$("#checkBtn").classList.toggle("hide",!check);$("#waBtn").classList.toggle("hide",!wa);
- if(wa)$("#waBtn").href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent(wa);
+ if(wa)$("#waBtn").href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent(wa+(clave?"\n\n🧾 Ticket: "+ticketUrl(clave):""));
+ $("#tkBtn").classList.toggle("hide",!clave);if(clave)$("#tkBtn").href=ticketUrl(clave);
  $("#waNum").textContent="¿Dudas? Escríbenos al "+pretty+" con tu folio.";
  $("#cartView").classList.add("hide");$("#doneView").classList.remove("hide");
 }
@@ -334,8 +368,8 @@ async function checkOrder(retries=0){
  if(res.error)return showDone("No pudimos revisar tu pago","Revisa tu conexión e intenta de nuevo.",{check:true});
  if(!o)return backToCart();
  const msg=(order.msg||`*Pedido ${o.folio}* – ${CONFIG.nombre}\nTotal: ${money(Number(o.total))}`);
- if(o.pago==="En tienda"&&o.estado==="pendiente")return showInStore(o.folio,o.hora,msg);
- if(o.pago_estado==="pagado")return showDone("¡Pago recibido! ✓",`Recoge en tienda: ${o.hora}`,{folio:o.folio,wa:msg+"\nPagado en línea (Mercado Pago)"});
+ if(o.pago==="En tienda"&&o.estado==="pendiente")return showInStore(o.folio,o.hora,msg,order.clave);
+ if(o.pago_estado==="pagado")return showDone("¡Pago recibido! ✓",`Recoge en tienda: ${o.hora}`,{folio:o.folio,clave:order.clave,wa:msg+"\nPagado en línea (Mercado Pago)"});
  if(o.pago_estado==="reembolsar")return showDone("Pedido cancelado","Recibimos tu pago de un pedido cancelado. Escríbenos para devolverte tu dinero.",{folio:o.folio,wa:`Hola, necesito el reembolso del pedido ${o.folio}.`});
  if(o.estado!=="pendiente")return showDone("Pedido cancelado","Se venció el tiempo para pagar o se canceló. Haz tu pedido de nuevo.",{folio:o.folio});
  showDone("Falta tu pago",`Total ${money(Number(o.total))}. Apartamos tus piezas 30 minutos.`,{folio:o.folio,pay:true,check:true});
@@ -381,18 +415,75 @@ $("#form").addEventListener("submit",async e=>{
  const msg=[`*Pedido ${o.folio}* – ${CONFIG.nombre}`,"",...o.partidas.map(x=>`• ${x.cantidad} × ${x.nombre} (${x.marca}) — ${money(Number(x.importe))}`),"",
   `*Total: ${money(Number(o.total))}*`,"",`Cliente: ${name}`,`Tel: ${tel}`,`Recoger en tienda: ${when}`,
   notes?`Notas: ${notes}`:""].filter((l,i,a)=>l!==""||a[i-1]!=="").join("\n");
+ const clave=attempt.key;
  checks++;order=cliente.pago==="Mercado Pago"?{clave:attempt.key,msg,ts:Date.now()}:null;remember();attempt={sig:"",key:null};
  try{localStorage.setItem(K+"-cliente",JSON.stringify({name,tel}))}catch(e){}
  /* el pedido ya quedó registrado: vaciar carrito y refrescar existencias */
  cart={};save();$("#notes").value="";loadProducts();
- if(!order)return showInStore(o.folio,when,msg);
+ if(!order)return showInStore(o.folio,when,msg,clave);
  showDone("Pedido apartado","Te llevamos a Mercado Pago para pagar.",{folio:o.folio,pay:true,check:true});
  pay();
 });
 $("#payBtn").onclick=pay;
 $("#checkBtn").onclick=()=>checkOrder();
 $("#newBtn").onclick=backToCart;
-try{const c=JSON.parse(localStorage.getItem(K+"-cliente")||"null");if(c){$("#name").value=c.name||"";$("#tel").value=c.tel||""}}catch(e){}
+try{const c=JSON.parse(localStorage.getItem(K+"-cliente")||"null");if(c){$("#name").value=c.name||$("#name").value;$("#tel").value=c.tel||""}}catch(e){}
+const estadoPedido=o=>o.pago_estado==="reembolsar"?"Por reembolsar":o.estado==="cancelado"?"Cancelado":o.estado==="entregado"?"Entregado":o.pago_estado==="pagado"?"Pagado":o.pago==="En tienda"?"Paga al recoger":"Falta pago";
+
+/* cuenta del comprador (opcional). El botón solo aparece si hay algún proveedor activado en Supabase. */
+let user=null,providers=false;
+const userName=()=>user?.user_metadata?.full_name||user?.email||"";
+function drawAcct(){
+ $("#openAcct").classList.toggle("hide",!user&&!providers);
+ const t=user?"Mi cuenta":"Entrar";$("#acctLbl").textContent=$("#acctTitle").textContent=t;$("#openAcct").setAttribute("aria-label",t);
+ $("#loginView").classList.toggle("hide",!!user);$("#userView").classList.toggle("hide",!user);
+ $("#userName").textContent=userName();
+}
+async function loadMyOrders(){
+ const box=$("#myOrders"),id=user.id;box.innerHTML=`<p class="note">Cargando…</p>`;
+ let res;try{res=await sb.from("orders").select("folio,clave,total,estado,pago,pago_estado,created_at").eq("user_id",id).order("created_at",{ascending:false}).limit(30)}catch(e){res={error:e}}
+ if(user?.id!==id)return;
+ if(res.error)return box.innerHTML=`<p class="err">No pudimos cargar tus pedidos.</p>`;
+ box.innerHTML=res.data.map(o=>`<div class="line"><div><b>${esc(o.folio)}</b> · ${money(Number(o.total))}<small>${esc(new Date(o.created_at).toLocaleDateString("es-MX",{dateStyle:"medium"}))} · ${estadoPedido(o)}</small></div>${o.clave?`<a href="${esc(ticketUrl(o.clave))}" target="_blank">Ver ticket</a>`:""}</div>`).join("")||`<p class="note">Todavía no tienes pedidos con esta cuenta.</p>`;
+}
+$("#openAcct").onclick=()=>{$("#acctErr").textContent="";$("#acct").showModal();if(user)loadMyOrders()};
+$("#closeAcct").onclick=()=>$("#acct").close();
+$("#inApp").classList.toggle("hide",!/FBAN|FBAV|FB_IAB|Instagram/.test(navigator.userAgent));
+document.querySelectorAll("[data-provider]").forEach(b=>b.onclick=async()=>{
+ $("#acctErr").textContent="";
+ const{error}=await sb.auth.signInWithOAuth({provider:b.dataset.provider,options:{redirectTo:location.origin+location.pathname}});
+ if(error)$("#acctErr").textContent="No se pudo abrir el inicio de sesión. Intenta de nuevo.";
+});
+/* "local": salir aquí no cierra otras sesiones del mismo usuario */
+$("#signOut").onclick=async()=>{await sb.auth.signOut({scope:"local"});$("#myOrders").innerHTML="";$("#acct").close()};
+if(sb){
+ sb.auth.onAuthStateChange((_,session)=>{user=session?.user||null;if(user&&!$("#name").value)$("#name").value=userName().slice(0,80);drawAcct()});
+ fetch(SUPABASE.url+"/auth/v1/settings",{headers:{apikey:SUPABASE.anonKey}}).then(r=>r.json()).then(s=>{
+  document.querySelectorAll("[data-provider]").forEach(b=>{const on=!!s.external?.[b.dataset.provider];b.classList.toggle("hide",!on);providers=providers||on});drawAcct();
+ }).catch(()=>{});
+}
+
+/* ticket digital: lo abren el cliente y la tienda con el mismo enlace */
+async function showTicket(clave){
+ const box=$("#tk");document.body.classList.add("viendo-ticket");box.classList.remove("hide");
+ const back=`<a class="btn alt noprint" href="index.html">Ir a la tienda</a>`;
+ box.innerHTML=`<p class="empty">Cargando ticket…</p>`;
+ let o=null,failed=!sb;
+ if(sb)try{const res=await sb.rpc("order_status",{p_clave:clave});o=res.data;failed=!!res.error}catch(e){failed=true}
+ if(!o?.partidas)return box.innerHTML=`<p class="empty">${failed?"No pudimos cargar el ticket. Revisa tu conexión y recarga la página.":"No encontramos ese ticket."}</p>`+back;
+ const fecha=new Date(o.creado).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"});
+ box.innerHTML=`<div class="head"><h2>${nm}</h2><div class="note">${esc(CONFIG.direccion)}<br>WhatsApp ${esc(pretty)}</div></div>
+  <div class="head"><div class="folio">${esc(o.folio)}</div><b>${estadoPedido(o)}</b><div class="note">Pedido: ${esc(fecha)}</div></div>
+  <div>${o.partidas.map(x=>`<div class="line"><div><b>${x.cantidad} × ${esc(x.nombre)}</b><small>${esc(x.marca)}</small></div><b>${money(Number(x.importe))}</b></div>`).join("")}
+  <div class="tot big"><span>Total</span><span>${money(Number(o.total))}</span></div></div>
+  <div>Cliente: ${esc(o.cliente)} (tel. termina en ${esc(o.tel_fin)})<br>Recoger en tienda: ${esc(o.hora)}<br>Pago: ${esc(o.pago)}${o.notas?"<br>Notas: "+esc(o.notas):""}</div>
+  <button class="btn noprint" type="button" id="share">Compartir o guardar ticket</button>
+  <button class="btn alt noprint" type="button" id="print">Imprimir / PDF</button>${back}`;
+ $("#print").onclick=()=>print();
+ $("#share").onclick=()=>{const text=`Ticket ${o.folio} – ${CONFIG.nombre}`,url=ticketUrl(clave);
+  if(navigator.share)navigator.share({title:text,text,url}).catch(()=>{});
+  else open("https://wa.me/?text="+encodeURIComponent(text+"\n"+url),"_blank")};
+}
 /* al volver con "atrás" desde Mercado Pago, empezar de cero */
 addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 
@@ -407,6 +498,7 @@ addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 }
 
 drawGrid();drawCart();loadProducts();
+{const t=new URLSearchParams(location.search).get("ticket");if(t)showTicket(t)}
 }
 </script>
 </body>
