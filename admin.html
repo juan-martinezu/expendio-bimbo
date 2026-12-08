@@ -123,7 +123,7 @@ dialog::backdrop{background:rgba(20,10,5,.5)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="icons.js"></script>
-<script src="ticket.js?v=2"></script>
+<script src="ticket.js?v=3"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -278,7 +278,7 @@ function payTag(o){
 }
 const ticketUrl=o=>new URL("index.html?ticket="+o.clave,location.href).href;
 async function loadOrders(){
- let query=sb.from("orders").select("*, order_items(*)").order("created_at",{ascending:false}).limit(100);
+ let query=sb.from("orders").select("*, order_items(*, products(icono,color))").order("created_at",{ascending:false}).limit(100);
  const f=$("#state").value;
  if(f)query=query.eq(f==="reembolsar"?"pago_estado":"estado",f);
  const{data,error}=await query;
@@ -298,8 +298,14 @@ $("#orders").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-act]");if(!b)return;
  const o=orders.find(x=>x.id==b.closest(".card").dataset.id);
  if(b.dataset.act==="pdf"){
-  if(ticketSend(ticketPdf(ticketData(o)),(o.telefono.length===10?"52":"")+o.telefono))say("PDF descargado: adjúntalo en el chat del cliente.");
-  return;
+  b.disabled=true;
+  try{
+   const file=b.pdf||ticketPdf(await ticketCanvas(ticketData(o)),o.folio);
+   const r=await ticketSend(file,(o.telefono.length===10?"52":"")+o.telefono);
+   if(r==="tap"){b.pdf=file;b.textContent="Tocar para enviar PDF"}
+   if(r==="manual")say("PDF descargado: adjúntalo en el chat del cliente.");
+  }catch(x){console.error(x);say("No se pudo crear el PDF.",true)}
+  b.disabled=false;return;
  }
  if(b.dataset.act==="cancel_order"&&!confirm(`¿Cancelar el pedido ${o.folio}? Las piezas regresan al inventario.${o.pago_estado==="pagado"?" Ya está pagado: después devuelve el dinero en Mercado Pago.":""}`))return;
  b.disabled=true;

@@ -69,6 +69,18 @@ create table if not exists public.admins (
   user_id uuid primary key references auth.users(id) on delete cascade
 );
 
+-- Datos del comprador con cuenta, para no volver a escribirlos. Los guarda create_order.
+create table if not exists public.perfiles (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  nombre     text not null,
+  telefono   text not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.perfiles enable row level security;
+drop policy if exists perfil_propio on public.perfiles;
+create policy perfil_propio on public.perfiles for select to authenticated using (user_id = auth.uid());
+grant select on public.perfiles to authenticated;
+
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as
 $$ select exists (select 1 from admins where user_id = auth.uid()) $$;
@@ -151,6 +163,11 @@ begin
             left(trim(coalesce(cliente->>'notas','')), 500))
     returning * into v_order;
 
+    if auth.uid() is not null then
+      insert into perfiles (user_id, nombre, telefono) values (auth.uid(), v_nombre, v_tel)
+      on conflict (user_id) do update set nombre = excluded.nombre, telefono = excluded.telefono, updated_at = now();
+    end if;
+
     -- Orden por id: dos pedidos simultáneos bloquean filas en el mismo orden.
     for v_item in
       select (e->>'id')::bigint as pid, sum((e->>'cantidad')::int) as cant
@@ -199,10 +216,37 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object('folio', o.folio, 'total', o.total, 'hora', o.hora, 'estado', o.estado, 'pago', o.pago, 'pago_estado', o.pago_estado,
     'cliente', o.cliente, 'tel_fin', right(o.telefono, 4), 'notas', o.notas, 'creado', o.created_at,
     'partidas', (select jsonb_agg(jsonb_build_object(
-                   'nombre', i.nombre, 'marca', i.marca, 'cantidad', i.cantidad, 'importe', i.importe) order by i.id)
-                 from order_items i where i.order_id = o.id))
+                   'nombre', i.nombre, 'marca', i.marca, 'cantidad', i.cantidad, 'importe', i.importe,
+                   'precio_unit', case when i.importe = i.cantidad * i.precio_unit then i.precio_unit end,
+                   'icono', p.icono, 'color', p.color) order by i.id)
+                 from order_items i join products p on p.id = i.product_id where i.order_id = o.id))
   from orders o where o.clave = p_clave
 $$;
+
+-- El cliente eligió pago en línea por error: lo cambia a pago en tienda (deja de vencer a los 30 min).
+-- Si aun así llega un pago de un enlace ya abierto, mark_paid lo marca como pagado.
+create or replace function public.switch_to_store(p_clave uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update orders set pago = 'En tienda'
+  where clave = p_clave and estado = 'pendiente' and pago_estado = 'pendiente' and pago = 'Mercado Pago';
+  if not found then raise exception 'Este pedido ya no se puede cambiar (está pagado o cancelado).'; end if;
+end $$;
+
+-- El cliente cancela su pedido sin pagar y las piezas regresan.
+create or replace function public.cancel_my_order(p_clave uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_order orders%rowtype;
+begin
+  select * into v_order from orders where clave = p_clave for update;
+  if not found or v_order.estado <> 'pendiente' then raise exception 'Este pedido ya no se puede cancelar.'; end if;
+  if v_order.pago_estado = 'pagado' then
+    raise exception 'Ya está pagado: escríbenos por WhatsApp para cancelarlo y devolverte tu dinero.';
+  end if;
+  update orders set estado = 'cancelado' where id = v_order.id;
+  update products p set stock = p.stock + i.cantidad
+  from order_items i where i.order_id = v_order.id and i.product_id = p.id;
+end $$;
 
 -- La llama solo la función mp-webhook, con datos consultados directamente a Mercado Pago.
 create or replace function public.mark_paid(p_order bigint, p_payment text, p_amount numeric) returns text
@@ -294,3 +338,6 @@ revoke execute on function public.order_status(uuid), public.mark_paid(bigint, t
   public.expire_unpaid() from public, anon, authenticated;
 grant execute on function public.order_status(uuid) to anon, authenticated;
 grant execute on function public.mark_paid(bigint, text, numeric) to service_role;
+
+revoke execute on function public.switch_to_store(uuid), public.cancel_my_order(uuid) from public;
+grant execute on function public.switch_to_store(uuid), public.cancel_my_order(uuid) to anon, authenticated;
