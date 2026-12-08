@@ -111,8 +111,11 @@ body.viendo-ticket>:not(#tk){display:none!important}
 #tk{max-width:424px;margin:0 auto;padding:20px 12px;display:grid;gap:12px;color:#fff}
 #tk canvas{width:100%;height:auto;display:block;border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
 #tk .empty{color:#fff}#tk .btn.alt{color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;background:#fff;flex:none}
+.avatar.big{width:96px;height:96px;border:3px solid var(--line)}
+.pfoto{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media print{body.viendo-ticket{background:#fff}#tk{padding:0;max-width:80mm}#tk canvas{box-shadow:none;border-radius:0}#tk .noprint{display:none}}
+@media print{body.viendo-ticket{background:#fff}#tk{margin:0;padding:0;max-width:none;width:80mm;gap:0}#tk canvas{width:80mm;box-shadow:none;border-radius:0}#tk .noprint,#tk .sr{display:none}}
 @media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.cols,.steps{grid-template-columns:1fr}.top nav{display:none}}
 @media(max-width:600px){.top .wrap{flex-wrap:nowrap;gap:8px;padding-left:12px;padding-right:12px}.logo{font-size:17px;line-height:1.05;overflow:hidden}.logo img{height:44px;max-width:38px;object-fit:contain}.cartbtn{margin-left:auto;flex:none;padding:8px 14px}.acctbtn{margin-left:auto;flex:none;min-width:44px;padding:0 6px;gap:0}.acctbtn span{display:none}.acctbtn.logged{flex-direction:column;justify-content:center;height:44px;border-radius:14px}.acctbtn.logged svg{width:18px;height:18px}.acctbtn.logged span{display:block;max-width:50px;font-size:11px;line-height:1.2}.acctbtn:not(.hide)+.cartbtn{margin-left:0}.cats{top:64px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.p .foot{flex-direction:column;align-items:stretch}.p .foot .btn,.qty{justify-content:space-between;width:100%}.price{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.drawer,.shade{transition:none}}
@@ -122,9 +125,9 @@ body.viendo-ticket>:not(#tk){display:none!important}
 <header class="top"><div class="wrap">
   <a class="logo" href="#inicio"><img src="assets/logo.png" alt="" onerror="this.remove()"><span id="storeName">Expendio</span></a>
   <nav><a href="#productos">Productos</a><a href="#como">Cómo pedir</a><a href="#visitanos">Visítanos</a></nav>
-  <button class="btn acctbtn hide" id="openAcct" type="button" aria-label="Entrar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg><span id="acctLbl">Entrar</span></button>
+  <button class="btn acctbtn hide" id="openAcct" type="button" aria-label="Entrar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg><img class="avatar hide" id="acctImg" alt="" referrerpolicy="no-referrer"><span id="acctLbl">Entrar</span></button>
   <button class="btn cartbtn" id="openCart" aria-label="Abrir carrito">Mi pedido <span class="badge" id="count">0</span></button>
-  <div class="menu hide" id="acctMenu"><b id="menuName"></b><button type="button" id="menuOrders">Mis pedidos</button><button type="button" id="menuOut">Salir</button></div>
+  <div class="menu hide" id="acctMenu"><b id="menuName"></b><button type="button" id="menuOrders">Mis pedidos</button><button type="button" id="menuProfile">Editar perfil</button><button type="button" id="menuOut">Salir</button></div>
 </div></header>
 
 <section class="band hero" id="inicio"><div class="wrap">
@@ -252,8 +255,25 @@ body.viendo-ticket>:not(#tk){display:none!important}
     <p id="userName"></p>
     <b>Mis pedidos</b>
     <div id="myOrders"></div>
+    <button class="btn" type="button" id="editProfile">Editar perfil</button>
     <button class="btn alt" type="button" id="signOut">Salir</button>
   </div>
+  <form id="profForm" class="hide" novalidate>
+    <div class="pfoto">
+      <img class="avatar big hide" id="pImg" alt="Tu foto" referrerpolicy="no-referrer">
+      <div>
+        <input type="file" id="pFile" accept="image/*" class="hide">
+        <button type="button" class="linkbtn" id="pPick">Cambiar foto</button><br>
+        <button type="button" class="linkbtn hide" id="pDrop">Quitar mi foto</button>
+      </div>
+    </div>
+    <div class="f"><label for="pName">Nombre</label><input id="pName" maxlength="80" autocomplete="name"></div>
+    <div class="f"><label for="pTel">WhatsApp / teléfono</label><input id="pTel" type="tel" inputmode="tel" autocomplete="tel"></div>
+    <p class="note" id="pMail"></p>
+    <button class="btn" type="submit" id="pSave">Guardar</button>
+    <button class="linkbtn" type="button" id="pBack">Volver a mi cuenta</button>
+  </form>
+  <p id="profOk" role="status"></p>
   <p class="err" id="acctErr" role="alert"></p>
   <p class="note" id="acctDetail"></p>
   <button class="btn alt" type="button" id="closeAcct">Cerrar</button>
@@ -449,7 +469,7 @@ $("#form").addEventListener("submit",async e=>{
  const clave=attempt.key;
  checks++;order=cliente.pago==="Mercado Pago"?{clave:attempt.key,tel,ts:Date.now()}:null;remember();attempt={sig:"",key:null};
  try{localStorage.setItem(K+"-cliente",JSON.stringify({name,tel}))}catch(e){}
- if(user){profile={nombre:name,telefono:tel};editWho=false;drawWho()}
+ if(user){profile={...profile,nombre:name,telefono:tel};editWho=false;drawAcct()}
  /* el pedido ya quedó registrado: vaciar carrito y refrescar existencias */
  cart={};save();$("#notes").value="";loadProducts();
  if(!order)return showInStore({...o,cliente:name,telefono:tel,hora:when,pago:cliente.pago,notas:notes,estado:"pendiente",pago_estado:"pendiente"},clave);
@@ -484,8 +504,9 @@ try{const c=JSON.parse(localStorage.getItem(K+"-cliente")||"null");if(c){$("#nam
 /* cuenta del comprador (opcional). El botón solo aparece si hay algún método activado en Supabase. */
 let user=null,providers=false,emailOn=false,mode="login";
 const metaName=()=>user?.user_metadata?.full_name||user?.user_metadata?.name||"";
-const userName=()=>metaName()||user?.email||"";
-const firstName=()=>(metaName()||user?.email?.split("@")[0]||"Mi cuenta").trim().split(/\s+/)[0];
+const displayName=()=>profile?.nombre||metaName();
+const userName=()=>displayName()||user?.email||"";
+const firstName=()=>(displayName()||user?.email?.split("@")[0]||"Mi cuenta").trim().split(/\s+/)[0];
 const MODES={login:["Entra con tu correo","Entrar"],signup:["Crea tu cuenta","Crear cuenta"],forgot:["Recupera tu contraseña","Enviarme el enlace"],newpass:["Escribe tu nueva contraseña","Guardar contraseña"]};
 function drawAcct(){
  const nuevo=mode==="newpass";
@@ -494,7 +515,12 @@ function drawAcct(){
  $("#acctLbl").textContent=user?firstName():"Entrar";
  $("#acctTitle").textContent=user?"Mi cuenta":"Entrar";
  $("#openAcct").setAttribute("aria-label",user?"Mi cuenta: "+userName():"Entrar");
- $("#loginView").classList.toggle("hide",!!user);$("#userView").classList.toggle("hide",!user||nuevo);
+ $("#loginView").classList.toggle("hide",!!user);$("#userView").classList.toggle("hide",!user||nuevo||editProf);
+ $("#profForm").classList.toggle("hide",!user||nuevo||!editProf);
+ /* foto propia; si no hay, la de Google; si no carga, el dibujo */
+ const photo=user?profile?.foto_url||user.user_metadata?.avatar_url||user.user_metadata?.picture||"":"",show=/^https:/.test(photo)&&photo!==badPhoto;
+ if(show&&$("#acctImg").getAttribute("src")!==photo)$("#acctImg").src=photo;
+ $("#acctImg").classList.toggle("hide",!show);$("#openAcct svg").classList.toggle("hide",show);
  $("#privNote").classList.toggle("hide",!!user);
  $("#userName").textContent=$("#menuName").textContent=userName();
  if(!user)$("#acctMenu").classList.add("hide");
@@ -507,28 +533,82 @@ function drawAcct(){
  $("#aPass").autocomplete=mode==="login"?"current-password":"new-password";
  document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("hide",nuevo||b.dataset.mode===mode||(mode==="signup"&&b.dataset.mode==="forgot")));
 }
+/* editar perfil. newPhoto: undefined = sin cambio, null = quitar, Blob = subir */
+let editProf=false,badPhoto="",newPhoto,preview="";
+$("#acctImg").onerror=()=>{badPhoto=$("#acctImg").getAttribute("src");drawAcct()};
+function drawPhoto(){
+ const src=newPhoto===null?"":newPhoto?preview:profile?.foto_url||"";
+ $("#pImg").classList.toggle("hide",!src);if(src)$("#pImg").src=src;
+ $("#pDrop").classList.toggle("hide",!src);
+}
+function openProfile(){
+ setMode("login");editProf=true;newPhoto=undefined;
+ $("#pName").value=displayName();$("#pTel").value=profile?.telefono||"";$("#pMail").textContent=user.email?"Correo: "+user.email:"";
+ $("#acctMenu").classList.add("hide");drawAcct();drawPhoto();if(!$("#acct").open)$("#acct").showModal();
+}
+/* recorta al centro y reduce a 256 px antes de subir */
+async function squareJpeg(file){
+ const img=await createImageBitmap(file),s=Math.min(img.width,img.height),c=document.createElement("canvas"),g=c.getContext("2d");
+ c.width=c.height=256;g.fillStyle="#fff";g.fillRect(0,0,256,256);g.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,256,256);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("sin imagen")),"image/jpeg",.85));
+}
+$("#pPick").onclick=()=>$("#pFile").click();
+$("#pFile").onchange=async()=>{
+ const file=$("#pFile").files[0];$("#pFile").value="";if(!file)return;
+ $("#acctErr").textContent="";
+ try{newPhoto=await squareJpeg(file)}catch(e){return $("#acctErr").textContent="No pudimos leer esa imagen. Usa una foto JPG o PNG."}
+ URL.revokeObjectURL(preview);preview=URL.createObjectURL(newPhoto);drawPhoto();
+};
+$("#pDrop").onclick=()=>{newPhoto=null;drawPhoto()};
+$("#editProfile").onclick=$("#menuProfile").onclick=openProfile;
+$("#pBack").onclick=()=>{setMode("login");loadMyOrders()};
+$("#profForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const nombre=$("#pName").value.trim(),tel=$("#pTel").value.replace(/\D/g,""),id=user.id,path=id+"/foto.jpg",photo=newPhoto;
+ $("#acctErr").textContent=!nombre?"Escribe tu nombre.":tel.length<10||tel.length>15?"Escribe un teléfono de 10 dígitos.":"";
+ if($("#acctErr").textContent)return;
+ $("#pSave").disabled=true;
+ let foto=profile?.foto_url||null,error="";
+ try{
+  if(photo){
+   const up=await sb.storage.from("avatares").upload(path,photo,{upsert:true,contentType:"image/jpeg"});
+   if(up.error)throw up.error;
+   foto=sb.storage.from("avatares").getPublicUrl(path).data.publicUrl+"?v="+Date.now();
+  }
+  if(photo===null)foto=null;
+  const res=await sb.rpc("save_profile",{p_nombre:nombre,p_telefono:tel,p_foto:foto});
+  if(res.error)throw res.error;
+  if(photo===null)await sb.storage.from("avatares").remove([path]);
+ }catch(x){console.error(x);error=x.code==="P0001"?x.message:"No se pudo guardar. Intenta de nuevo."}
+ $("#pSave").disabled=false;
+ if(user?.id!==id)return;
+ if(error)return $("#acctErr").textContent=error;
+ profile={nombre,telefono:tel,foto_url:foto};$("#name").value=nombre;$("#tel").value=tel;editWho=false;badPhoto="";
+ setMode("login");$("#profOk").textContent="Perfil guardado.";loadMyOrders();
+});
+
 /* formulario del pedido: con sesión los datos salen de la cuenta; sin sesión se escriben a mano */
 let profile=null,editWho=false,profileOf="";
 function drawWho(){
- const name=user?(profile?.nombre||metaName()):"",tel=user?profile?.telefono||"":"",auto=!!name&&!editWho;
+ const name=user?displayName():"",tel=user?profile?.telefono||"":"",auto=!!name&&!editWho;
  $("#who").classList.toggle("hide",!auto);
  $("#boxName").classList.toggle("hide",auto);$("#boxTel").classList.toggle("hide",auto&&!!tel);
  $("#whoName").textContent=name;$("#whoTel").textContent=tel?" · Tel. "+tel:"";
 }
 async function loadProfile(){
  const id=user.id;
- let res;try{res=await sb.from("perfiles").select("nombre,telefono").eq("user_id",id).maybeSingle()}catch(e){res={}}
+ let res;try{res=await sb.from("perfiles").select("*").eq("user_id",id).maybeSingle()}catch(e){res={}}
  if(user?.id!==id)return;
  profile=res.data||null;
  $("#name").value=(profile?.nombre||metaName()||$("#name").value).slice(0,80);
  if(profile)$("#tel").value=profile.telefono;
- drawWho();
+ drawAcct();
 }
 function accountChanged(){
  const id=user?.id||"";if(id===profileOf)return;
  /* al salir se borran los datos que eran de la cuenta */
  if(profileOf){$("#name").value="";$("#tel").value="";try{localStorage.removeItem(K+"-cliente")}catch(e){}}
- profileOf=id;profile=null;editWho=false;
+ profileOf=id;profile=null;editWho=false;editProf=false;badPhoto="";
  if(id)setTimeout(loadProfile); /* fuera del aviso de sesión: ahí no se puede consultar */
 }
 $("#whoEdit").onclick=()=>{editWho=true;drawWho();$("#name").focus()};
@@ -538,7 +618,7 @@ const openAccount=()=>{setMode("login");$("#acctMenu").classList.add("hide");$("
 $("#menuOrders").onclick=openAccount;
 document.addEventListener("click",e=>{if(!e.target.closest("#openAcct,#acctMenu"))$("#acctMenu").classList.add("hide")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#acctMenu").classList.add("hide")});
-const setMode=m=>{mode=m;$("#acctDetail").textContent="";$("#acctErr").textContent="";$("#authOk").textContent="";drawAcct()};
+const setMode=m=>{mode=m;editProf=false;$("#profOk").textContent="";$("#acctDetail").textContent="";$("#acctErr").textContent="";$("#authOk").textContent="";drawAcct()};
 document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 const authError=e=>{const m=(e.code||"")+" "+e.message;
  return /invalid.login|invalid_credentials/i.test(m)?"Correo o contraseña incorrectos."
@@ -636,6 +716,9 @@ async function showTicket(clave){
   <button class="btn alt noprint" type="button" id="print">Imprimir</button>${back}
   ${puedeCancelar?`<button class="linkbtn noprint" type="button" id="tkCancel">Cancelar pedido</button><p class="noprint" id="tkErr" role="alert"></p>`:""}`;
  canvas.setAttribute("aria-hidden","true");box.prepend(canvas);
+ /* al imprimir, la hoja mide lo mismo que el ticket (80 mm de ancho, como el PDF) */
+ const hoja=$("#hoja")||document.head.appendChild(Object.assign(document.createElement("style"),{id:"hoja"}));
+ hoja.textContent=`@page{size:80mm ${Math.ceil(80*canvas.height/canvas.width)+1}mm;margin:0}`;
  $("#print").onclick=()=>print();
  $("#share").onclick=async()=>{if(await ticketSend(ticketPdf(canvas,t.folio))==="manual")$("#share").textContent="PDF descargado: adjúntalo en el chat"};
  if(puedeCancelar)$("#tkCancel").onclick=async()=>{const error=await cancelOrder(clave,t.folio);if(error)$("#tkErr").textContent=error;else if(error==="")showTicket(clave)};

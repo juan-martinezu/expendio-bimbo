@@ -76,10 +76,51 @@ create table if not exists public.perfiles (
   telefono   text not null,
   updated_at timestamptz not null default now()
 );
+alter table public.perfiles add column if not exists foto_url text;
 alter table public.perfiles enable row level security;
 drop policy if exists perfil_propio on public.perfiles;
 create policy perfil_propio on public.perfiles for select to authenticated using (user_id = auth.uid());
 grant select on public.perfiles to authenticated;
+
+-- Foto de perfil: cada quien solo puede escribir su propio archivo <id>/foto.jpg (lectura por enlace público).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatares', 'avatares', true, 307200, array['image/jpeg'])
+on conflict (id) do update set public = excluded.public,
+  file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists avatar_ver on storage.objects;
+create policy avatar_ver on storage.objects for select to authenticated
+  using (bucket_id = 'avatares' and name = auth.uid()::text || '/foto.jpg');
+drop policy if exists avatar_subir on storage.objects;
+create policy avatar_subir on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatares' and name = auth.uid()::text || '/foto.jpg');
+drop policy if exists avatar_cambiar on storage.objects;
+create policy avatar_cambiar on storage.objects for update to authenticated
+  using (bucket_id = 'avatares' and name = auth.uid()::text || '/foto.jpg')
+  with check (bucket_id = 'avatares' and name = auth.uid()::text || '/foto.jpg');
+drop policy if exists avatar_borrar on storage.objects;
+create policy avatar_borrar on storage.objects for delete to authenticated
+  using (bucket_id = 'avatares' and name = auth.uid()::text || '/foto.jpg');
+
+-- El comprador edita su perfil. La foto solo puede ser su propio archivo (null = sin foto).
+create or replace function public.save_profile(p_nombre text, p_telefono text, p_foto text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_nombre text := trim(coalesce(p_nombre, ''));
+  v_tel    text := regexp_replace(coalesce(p_telefono, ''), '\D', '', 'g');
+begin
+  if auth.uid() is null then raise exception 'Entra a tu cuenta.'; end if;
+  if v_nombre = '' or length(v_nombre) > 80 then raise exception 'Escribe tu nombre.'; end if;
+  if length(v_tel) < 10 or length(v_tel) > 15 then raise exception 'Escribe un teléfono de 10 dígitos.'; end if;
+  if p_foto is not null and p_foto !~ ('^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/avatares/'
+                                       || auth.uid()::text || '/foto\.jpg(\?v=[0-9]+)?$') then
+    raise exception 'La foto no es válida.';
+  end if;
+  insert into perfiles (user_id, nombre, telefono, foto_url) values (auth.uid(), v_nombre, v_tel, p_foto)
+  on conflict (user_id) do update set nombre = excluded.nombre, telefono = excluded.telefono,
+    foto_url = excluded.foto_url, updated_at = now();
+end $$;
+revoke execute on function public.save_profile(text, text, text) from public, anon;
+grant execute on function public.save_profile(text, text, text) to authenticated;
 
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as
