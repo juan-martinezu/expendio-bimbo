@@ -242,6 +242,14 @@ end $$;
 create extension if not exists pg_cron;
 select cron.schedule('expirar-pedidos', '*/5 * * * *', 'select public.expire_unpaid()');
 
+-- Avisos en vivo del panel de administración (las políticas siguen aplicando: solo el admin recibe todo).
+do $$ begin
+  if not exists (select 1 from pg_publication_tables
+                 where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'orders') then
+    alter publication supabase_realtime add table public.orders;
+  end if;
+end $$;
+
 /* ---------- acciones de administrador ---------- */
 create or replace function public.cancel_order(p_id bigint) returns void
 language plpgsql security definer set search_path = public as $$

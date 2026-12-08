@@ -73,7 +73,9 @@ dialog::backdrop{background:rgba(20,10,5,.5)}
     <div class="bar">
       <button class="chip" type="button" data-tab="products" aria-pressed="true">Productos</button>
       <button class="chip" type="button" data-tab="orders" aria-pressed="false">Pedidos</button>
+      <button class="btn alt" type="button" id="alertsBtn" style="margin-left:auto">🔔 Activar avisos</button>
     </div>
+    <p class="soft" id="alertsState" role="status">Activa los avisos para que suene cuando llegue un pedido.</p>
     <section id="tabProducts">
       <div class="bar">
         <input id="q" type="search" placeholder="Buscar producto o marca" aria-label="Buscar">
@@ -121,6 +123,7 @@ dialog::backdrop{background:rgba(20,10,5,.5)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="icons.js"></script>
+<script src="ticket.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -149,7 +152,7 @@ $("#loginForm").addEventListener("submit",async e=>{
  if(error)return $("#loginErr").textContent="Correo o contraseña incorrectos.";
  $("#pass").value="";enter();
 });
-$("#logout").onclick=async()=>{await sb.auth.signOut();showLogin()};
+$("#logout").onclick=async()=>{stopAlerts();await sb.auth.signOut();showLogin()};
 
 /* ---------- productos ---------- */
 async function loadProducts(){
@@ -274,7 +277,7 @@ function payTag(o){
  return `<span class="tag low">${o.pago==="Mercado Pago"?"Esperando pago":"Paga en tienda"}</span>`;
 }
 const ticketUrl=o=>new URL("index.html?ticket="+o.clave,location.href).href;
-const waTicket=o=>"https://wa.me/"+(o.telefono.length===10?"52":"")+o.telefono+"?text="+encodeURIComponent(`Hola ${o.cliente}, este es tu ticket ${o.folio}:\n${ticketUrl(o)}`);
+const waTicket=o=>"https://wa.me/"+(o.telefono.length===10?"52":"")+o.telefono+"?text="+encodeURIComponent(`Hola ${o.cliente}, este es tu ticket:\n${ticketText(ticketData(o))}\n${ticketUrl(o)}`);
 async function loadOrders(){
  let query=sb.from("orders").select("*, order_items(*)").order("created_at",{ascending:false}).limit(100);
  const f=$("#state").value;
@@ -308,6 +311,59 @@ document.querySelectorAll("[data-tab]").forEach(t=>t.onclick=()=>{
  $("#tabOrders").classList.toggle("hide",!o);$("#tabProducts").classList.toggle("hide",o);
  o?loadOrders():loadProducts();
 });
+
+/* ---------- avisos de pedidos nuevos (mientras el panel esté abierto) ---------- */
+const SEEN="expendio-admin-avisados",TITLE=document.title;
+let seen=null,audio=null,channel=null,poll=null,live=false,unread=0;
+/* avisa lo que hay que preparar: paga en tienda, o en línea ya pagado */
+const toPrepare=o=>o.pago==="En tienda"||o.pago_estado==="pagado";
+const alertsState=t=>$("#alertsState").textContent=t;
+function beep(){
+ if(!audio)return;audio.resume();
+ [0,.25,.5].forEach((d,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+d;
+  o.frequency.value=i===1?1175:880;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.23)});
+}
+const showOrders=()=>{$("#state").value="pendiente";$('[data-tab="orders"]').click()};
+function notify(list){
+ const text=list.length===1?`Pedido ${list[0].folio} · ${money(list[0].total)} · ${list[0].cliente}`:`${list.length} pedidos nuevos`;
+ beep();navigator.vibrate?.([200,100,200]);say("🔔 "+text);
+ unread+=list.length;document.title=`(${unread}) Pedido nuevo`;
+ /* Chrome en Android no permite este tipo de notificación: queda el sonido y la vibración */
+ try{if(window.Notification?.permission==="granted"){const n=new Notification("Pedido nuevo",{body:text,tag:"pedido-"+list[0].id});n.onclick=()=>{focus();showOrders();n.close()}}}catch(e){}
+ if(!$("#tabOrders").classList.contains("hide"))loadOrders();
+}
+async function checkNew(){
+ const{data,error}=await sb.from("orders").select("id,folio,total,cliente,pago,pago_estado").eq("estado","pendiente").order("created_at",{ascending:false}).limit(100);
+ if(!poll)return;
+ if(error)return alertsState("Sin conexión: no se pueden revisar pedidos.");
+ alertsState((live?"Avisos activos.":"Avisos activos (revisando cada minuto).")+" Deja esta página abierta y con volumen.");
+ const first=!seen;if(first)seen=new Set();
+ const fresh=data.filter(o=>toPrepare(o)&&!seen.has(o.id));
+ fresh.forEach(o=>seen.add(o.id));
+ try{localStorage.setItem(SEEN,JSON.stringify([...seen].slice(-500)))}catch(e){}
+ if(fresh.length&&!first)notify(fresh);
+}
+async function startAlerts(){
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(Ctx)audio=audio||new Ctx();
+ beep(); /* prueba de sonido y desbloqueo con el toque */
+ try{window.Notification?.requestPermission()}catch(e){}
+ try{const s=JSON.parse(localStorage.getItem(SEEN));seen=Array.isArray(s)?new Set(s):null}catch(e){seen=null}
+ poll=setInterval(checkNew,60000);
+ $("#alertsBtn").textContent="🔕 Apagar avisos";
+ const{data}=await sb.auth.getSession();if(data.session)sb.realtime.setAuth(data.session.access_token);
+ channel=sb.channel("pedidos").on("postgres_changes",{event:"*",schema:"public",table:"orders"},checkNew)
+  .subscribe(status=>{live=status==="SUBSCRIBED";if(poll)checkNew()});
+ checkNew();
+}
+function stopAlerts(){
+ clearInterval(poll);poll=null;if(channel)sb.removeChannel(channel);channel=null;live=false;
+ $("#alertsBtn").textContent="🔔 Activar avisos";alertsState("Activa los avisos para que suene cuando llegue un pedido.");
+}
+$("#alertsBtn").onclick=()=>poll?stopAlerts():startAlerts();
+const read=()=>{unread=0;document.title=TITLE};
+addEventListener("focus",read);addEventListener("click",read);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&poll)checkNew()});
 
 if(!sb)showLogin("Falta configurar Supabase en config.js (ver README).");
 else sb.auth.getSession().then(({data})=>{if(data.session)enter()});
