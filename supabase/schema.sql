@@ -101,6 +101,8 @@ create policy partidas_admin_ver on public.order_items for select to authenticat
 grant select on public.products to anon, authenticated;
 grant insert, update on public.products to authenticated;
 grant select on public.orders, public.order_items to authenticated;
+-- La función mp-checkout lee el pedido y guarda el id del cobro.
+grant select, update (mp_preference) on public.orders to service_role;
 
 /* ---------- crear pedido (público) ---------- */
 create or replace function public.create_order(cliente jsonb, items jsonb) returns jsonb
