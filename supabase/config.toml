@@ -1,0 +1,6 @@
+# Solo lo usa la CLI de Supabase al desplegar las funciones.
+[functions.mp-checkout]
+verify_jwt = false
+
+[functions.mp-webhook]
+verify_jwt = false

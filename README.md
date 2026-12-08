@@ -1,6 +1,6 @@
 # Expendio Bimbo · Sitio de pedidos
 
-Sitio web estático para ver los productos disponibles y hacer pedidos para recoger en tienda o entrega a domicilio. Los pedidos llegan por WhatsApp con folio. Productos, existencias y pedidos se guardan en Supabase.
+Sitio web estático para ver los productos disponibles y hacer pedidos para recoger en tienda, pagando en línea (Mercado Pago) o al recoger. Productos, existencias y pedidos se guardan en Supabase.
 
 - `index.html`: tienda.
 - `admin.html`: panel de administración (productos, existencias, pedidos).
@@ -23,13 +23,25 @@ Sitio web estático para ver los productos disponibles y hacer pedidos para reco
 - **Precio, existencia, promo** (ej. 2 piezas por $50): edita y pulsa *Guardar*.
 - **Producto nuevo**: *+ Producto nuevo*. Para quitar uno de la tienda, desmarca *Visible en la tienda*.
 - **Fotos**: en *Editar* pega la dirección `https` de la foto. Mientras esté marcada *Foto pendiente de revisión* (o si no carga), la tienda muestra el dibujo. Confirma la nota y desmárcala para publicarla.
-- **Pedidos**: la existencia se descuenta sola cuando el cliente envía el pedido. *Cancelar* regresa las piezas; *Marcar entregado* lo cierra.
+- **Pedidos**: la existencia se aparta cuando el cliente hace el pedido. En línea: sin pago se cancela solo a los 30 min y solo se entrega si dice *Pagado*. *Paga en tienda*: cobra al entregar; no se cancela solo. *Cancelar* regresa las piezas; si estaba pagado, devuelve el dinero en Mercado Pago (filtro *Por reembolsar*).
 
 Las ventas de mostrador se descuentan a mano (cambia la existencia).
 
 ## Datos de la tienda
 
-**`CONFIG`**, al inicio del `<script>` en `index.html`: nombre, WhatsApp (formato `521` + 10 dígitos), dirección, Google Maps, Facebook, enlace de pago, envío y horario. Si cambias `envio` o `envioGratisDesde`, cambia también `c_envio` / `c_envio_gratis` en `supabase/schema.sql` y vuelve a correrlo.
+**`CONFIG`**, al inicio del `<script>` en `index.html`: nombre, WhatsApp (formato `521` + 10 dígitos), dirección, Google Maps, Facebook y horario.
+
+## Configurar Mercado Pago
+
+1. Cuenta de vendedor verificada en Mercado Pago, con CLABE para retirar.
+2. [mercadopago.com.mx/developers](https://www.mercadopago.com.mx/developers) → **Tus integraciones → Crear aplicación** (Checkout Pro). Copia el **Access Token** (primero el de prueba).
+3. En la aplicación, **Webhooks**: URL `https://TU-PROYECTO.supabase.co/functions/v1/mp-webhook` (modo prueba y productivo), evento **Pagos**. Copia la **clave secreta**.
+4. Supabase → **Edge Functions → Secrets**: `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `SITE_URL` (dirección pública de la tienda).
+5. Supabase → **Edge Functions → Deploy a new function**: crea `mp-checkout` y `mp-webhook` pegando `supabase/functions/<nombre>/index.ts`. En las dos apaga **Verify JWT**.
+6. **SQL Editor**: vuelve a correr `supabase/schema.sql`. Hazlo al mismo tiempo que publicas la tienda nueva.
+7. Prueba con las cuentas y tarjetas de prueba de Mercado Pago. Después cambia `MP_ACCESS_TOKEN` (y la clave secreta) por los productivos y haz una compra real chica.
+
+Nunca pongas el Access Token en `config.js` ni en el repositorio.
 
 ## Logo
 

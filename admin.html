@@ -85,7 +85,7 @@ dialog::backdrop{background:rgba(20,10,5,.5)}
     </section>
     <section id="tabOrders" class="hide">
       <div class="bar">
-        <select id="state" aria-label="Estado"><option value="pendiente">Pendientes</option><option value="entregado">Entregados</option><option value="cancelado">Cancelados</option><option value="">Todos</option></select>
+        <select id="state" aria-label="Estado"><option value="pendiente">Pendientes</option><option value="entregado">Entregados</option><option value="cancelado">Cancelados</option><option value="reembolsar">Por reembolsar</option><option value="">Todos</option></select>
         <button class="btn alt" type="button" id="refresh">Actualizar</button>
       </div>
       <div id="orders"></div>
@@ -266,25 +266,33 @@ form.addEventListener("submit",async e=>{
 });
 
 /* ---------- pedidos ---------- */
+const unpaid=o=>o.pago==="Mercado Pago"&&o.pago_estado!=="pagado";
+function payTag(o){
+ if(o.pago_estado==="reembolsar")return `<span class="tag no">⚠ Reembolsar en Mercado Pago</span>`;
+ if(o.pago_estado==="pagado")return `<span class="tag ok">Pagado</span>`;
+ if(o.estado!=="pendiente")return "";
+ return `<span class="tag low">${o.pago==="Mercado Pago"?"Esperando pago":"Paga en tienda"}</span>`;
+}
 async function loadOrders(){
  let query=sb.from("orders").select("*, order_items(*)").order("created_at",{ascending:false}).limit(100);
- if($("#state").value)query=query.eq("estado",$("#state").value);
+ const f=$("#state").value;
+ if(f)query=query.eq(f==="reembolsar"?"pago_estado":"estado",f);
  const{data,error}=await query;
  if(error)return fail(error);
  orders=data;
  $("#orders").innerHTML=orders.map(o=>`<article class="card" data-id="${o.id}">
   <div class="head"><div class="t"><h3>${esc(o.folio)} · ${money(o.total)}</h3><small>${esc(new Date(o.created_at).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}))}</small></div>
-  <span class="tag ${o.estado==="entregado"?"ok":o.estado==="cancelado"?"no":"low"}">${esc(o.estado)}</span></div>
+  ${payTag(o)}<span class="tag ${o.estado==="entregado"?"ok":o.estado==="cancelado"?"no":"low"}">${esc(o.estado)}</span></div>
   <div><b>${esc(o.cliente)}</b> · <a href="tel:${esc(o.telefono)}">${esc(o.telefono)}</a><br>
-  ${o.modo==="domicilio"?"A domicilio: "+esc(o.direccion):"Recoge en tienda: "+esc(o.hora)}<br>Pago: ${esc(o.pago)}${o.notas?"<br>Notas: "+esc(o.notas):""}</div>
+  ${o.modo==="domicilio"?"A domicilio: "+esc(o.direccion):"Recoge en tienda: "+esc(o.hora)}<br>Pago: ${esc(o.pago)}${o.mp_payment?" · operación "+esc(o.mp_payment):""}${o.notas?"<br>Notas: "+esc(o.notas):""}</div>
   <table>${o.order_items.map(i=>`<tr><td>${i.cantidad} × ${esc(i.nombre)} (${esc(i.marca)})</td><td>${money(i.importe)}</td></tr>`).join("")}${Number(o.envio)?`<tr><td>Envío</td><td>${money(o.envio)}</td></tr>`:""}</table>
-  ${o.estado==="pendiente"?`<div class="acts"><button class="btn" type="button" data-act="deliver_order">Marcar entregado</button><button class="btn alt" type="button" data-act="cancel_order">Cancelar (regresa existencia)</button></div>`:""}
+  ${o.estado==="pendiente"?`<div class="acts"><button class="btn" type="button" data-act="deliver_order" ${unpaid(o)?"disabled":""}>Marcar entregado</button><button class="btn alt" type="button" data-act="cancel_order">Cancelar (regresa existencia)</button></div>`:""}
  </article>`).join("")||`<p class="soft">No hay pedidos.</p>`;
 }
 $("#orders").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-act]");if(!b)return;
  const o=orders.find(x=>x.id==b.closest(".card").dataset.id);
- if(b.dataset.act==="cancel_order"&&!confirm(`¿Cancelar el pedido ${o.folio}? Las piezas regresan al inventario.`))return;
+ if(b.dataset.act==="cancel_order"&&!confirm(`¿Cancelar el pedido ${o.folio}? Las piezas regresan al inventario.${o.pago_estado==="pagado"?" Ya está pagado: después devuelve el dinero en Mercado Pago.":""}`))return;
  b.disabled=true;
  const{error}=await sb.rpc(b.dataset.act,{p_id:o.id});
  if(error)fail(error);else say("Listo.");

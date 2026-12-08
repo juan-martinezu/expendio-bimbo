@@ -43,6 +43,13 @@ create table if not exists public.orders (
   created_at timestamptz not null default now()
 );
 
+-- Pago en línea con Mercado Pago.
+alter table public.orders add column if not exists pago_estado text not null default 'pendiente'
+  check (pago_estado in ('pendiente','pagado','reembolsar'));
+alter table public.orders add column if not exists mp_preference text;
+alter table public.orders add column if not exists mp_payment    text;
+alter table public.orders add column if not exists pagado_at     timestamptz;
+
 create table if not exists public.order_items (
   id          bigint generated always as identity primary key,
   order_id    bigint not null references public.orders(id) on delete cascade,
@@ -100,20 +107,16 @@ create or replace function public.create_order(cliente jsonb, items jsonb) retur
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare
-  -- Deben coincidir con CONFIG.envio y CONFIG.envioGratisDesde de index.html
-  c_envio        constant numeric := 25;
-  c_envio_gratis constant numeric := 300;
   v_clave   uuid := nullif(cliente->>'clave','')::uuid;
   v_nombre  text := trim(coalesce(cliente->>'nombre',''));
   v_tel     text := regexp_replace(coalesce(cliente->>'telefono',''), '\D', '', 'g');
   v_modo    text := coalesce(cliente->>'modo','');
-  v_dir     text := trim(coalesce(cliente->>'direccion',''));
+  v_pago    text := coalesce(cliente->>'pago','');
   v_order   orders%rowtype;
   v_prod    products%rowtype;
   v_item    record;
   v_importe numeric;
   v_sub     numeric := 0;
-  v_fee     numeric := 0;
 begin
   if v_clave is not null then
     perform pg_advisory_xact_lock(hashtext(v_clave::text));
@@ -123,17 +126,16 @@ begin
   if v_order.id is null then
     if v_nombre = '' or length(v_nombre) > 80 then raise exception 'Escribe tu nombre.'; end if;
     if length(v_tel) < 10 or length(v_tel) > 15 then raise exception 'Escribe un teléfono de 10 dígitos.'; end if;
-    if v_modo not in ('tienda','domicilio') then raise exception 'Elige cómo quieres tu pedido.'; end if;
-    if v_modo = 'domicilio' and length(v_dir) < 8 then raise exception 'Escribe tu dirección completa.'; end if;
+    if v_modo <> 'tienda' then raise exception 'Por ahora solo puedes recoger en tienda.'; end if;
+    if v_pago not in ('Mercado Pago','En tienda') then raise exception 'Elige cómo vas a pagar.'; end if;
     if jsonb_typeof(items) is distinct from 'array' or jsonb_array_length(items) not between 1 and 100 then
       raise exception 'El pedido está vacío o es demasiado grande.';
     end if;
 
-    insert into orders (clave, cliente, telefono, modo, direccion, hora, pago, notas)
+    insert into orders (clave, cliente, telefono, modo, hora, pago, notas)
     values (v_clave, v_nombre, v_tel, v_modo,
-            case when v_modo = 'domicilio' then left(v_dir, 300) else '' end,
-            case when v_modo = 'tienda' then left(coalesce(cliente->>'hora',''), 40) else '' end,
-            left(coalesce(cliente->>'pago',''), 60),
+            left(coalesce(cliente->>'hora',''), 40),
+            v_pago,
             left(trim(coalesce(cliente->>'notas','')), 500))
     returning * into v_order;
 
@@ -165,10 +167,8 @@ begin
       v_sub := v_sub + v_importe;
     end loop;
 
-    if v_modo = 'domicilio' and v_sub < c_envio_gratis then v_fee := c_envio; end if;
-
     update orders set folio = 'P-' || lpad(v_order.id::text, 5, '0'),
-                      subtotal = v_sub, envio = v_fee, total = v_sub + v_fee
+                      subtotal = v_sub, total = v_sub
     where id = v_order.id
     returning * into v_order;
   end if;
@@ -180,12 +180,60 @@ begin
                  from order_items i where i.order_id = v_order.id));
 end $$;
 
+/* ---------- pago en línea ---------- */
+-- Estado de un pedido para el cliente. La clave (uuid al azar) solo la conoce quien lo hizo.
+create or replace function public.order_status(p_clave uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('folio', folio, 'total', total, 'hora', hora, 'estado', estado, 'pago', pago, 'pago_estado', pago_estado)
+  from orders where clave = p_clave
+$$;
+
+-- La llama solo la función mp-webhook, con datos consultados directamente a Mercado Pago.
+create or replace function public.mark_paid(p_order bigint, p_payment text, p_amount numeric) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_order orders%rowtype;
+begin
+  select * into v_order from orders where id = p_order for update;
+  if not found then return 'sin_pedido'; end if;
+  if v_order.mp_payment = p_payment then return 'repetido'; end if;
+  if v_order.mp_payment is not null then return 'pago_doble'; end if;
+  if p_amount is distinct from v_order.total then return 'monto_distinto'; end if;
+  -- Si pagó cuando ya se había cancelado, hay que devolverle el dinero.
+  update orders set mp_payment = p_payment, pagado_at = now(),
+         pago_estado = case when estado = 'cancelado' then 'reembolsar' else 'pagado' end
+  where id = p_order;
+  return 'ok';
+end $$;
+
+-- Cancela los pedidos sin pagar después de 30 minutos y regresa las piezas.
+create or replace function public.expire_unpaid() returns int
+language plpgsql security definer set search_path = public as $$
+declare v_order record; v_total int := 0;
+begin
+  for v_order in
+    update orders set estado = 'cancelado'
+    where estado = 'pendiente' and pago_estado = 'pendiente' and pago = 'Mercado Pago'
+      and created_at < now() - interval '30 minutes'
+    returning id
+  loop
+    update products p set stock = p.stock + i.cantidad
+    from order_items i where i.order_id = v_order.id and i.product_id = p.id;
+    v_total := v_total + 1;
+  end loop;
+  return v_total;
+end $$;
+
+create extension if not exists pg_cron;
+select cron.schedule('expirar-pedidos', '*/5 * * * *', 'select public.expire_unpaid()');
+
 /* ---------- acciones de administrador ---------- */
 create or replace function public.cancel_order(p_id bigint) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'No autorizado.'; end if;
-  update orders set estado = 'cancelado' where id = p_id and estado = 'pendiente';
+  update orders set estado = 'cancelado',
+         pago_estado = case when pago_estado = 'pagado' then 'reembolsar' else pago_estado end
+  where id = p_id and estado = 'pendiente';
   if not found then raise exception 'Solo se pueden cancelar pedidos pendientes.'; end if;
   update products p set stock = p.stock + i.cantidad
   from order_items i where i.order_id = p_id and i.product_id = p.id;
@@ -195,8 +243,9 @@ create or replace function public.deliver_order(p_id bigint) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'No autorizado.'; end if;
-  update orders set estado = 'entregado' where id = p_id and estado = 'pendiente';
-  if not found then raise exception 'El pedido ya no está pendiente.'; end if;
+  update orders set estado = 'entregado'
+  where id = p_id and estado = 'pendiente' and (pago <> 'Mercado Pago' or pago_estado = 'pagado');
+  if not found then raise exception 'El pedido no está pagado o ya no está pendiente.'; end if;
 end $$;
 
 -- Suma (o resta, con número negativo) existencias sin pisar ventas simultáneas.
@@ -216,3 +265,8 @@ revoke execute on function public.create_order(jsonb, jsonb), public.cancel_orde
 grant execute on function public.create_order(jsonb, jsonb) to anon, authenticated;
 grant execute on function public.cancel_order(bigint), public.deliver_order(bigint),
   public.add_stock(bigint, int), public.is_admin() to authenticated;
+
+revoke execute on function public.order_status(uuid), public.mark_paid(bigint, text, numeric),
+  public.expire_unpaid() from public, anon, authenticated;
+grant execute on function public.order_status(uuid) to anon, authenticated;
+grant execute on function public.mark_paid(bigint, text, numeric) to service_role;

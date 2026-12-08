@@ -112,7 +112,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:800
   <div>
     <span class="open"><span class="dot" id="openDot"></span><span id="openTxt">Abierto</span></span>
     <h1>Pan fresco del día, apartado y listo para recoger</h1>
-    <p id="heroTxt">Revisa lo que hay disponible hoy, arma tu pedido y pásalo a recoger a la tienda o pide que te lo llevemos. Pagas en línea, en tienda o al recibir.</p>
+    <p id="heroTxt">Revisa lo que hay disponible hoy, arma tu pedido, págalo en línea o al recogerlo y pasa por él a la tienda.</p>
     <div class="row"><a class="btn" href="#productos">Ver productos</a><a class="btn alt" href="#como">Cómo funciona</a></div>
   </div>
   <svg class="scene" viewBox="0 0 600 400" role="img" aria-label="Repisa de expendio con pan de caja, bollos, pastelitos y galletas">
@@ -143,8 +143,8 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:800
   <h2 style="margin-bottom:22px">Cómo pedir</h2>
   <div class="steps">
     <div class="step"><b>1</b><div><h3>Elige tus productos</h3><p>Solo te mostramos lo que hay en existencia en la tienda.</p></div></div>
-    <div class="step"><b>2</b><div><h3>Recoger o a domicilio</h3><p>Escoge la hora para recoger en tienda o danos tu dirección.</p></div></div>
-    <div class="step"><b>3</b><div><h3>Confirma por WhatsApp</h3><p>Tu pedido nos llega con folio; paga en línea, en tienda o al recibir.</p></div></div>
+    <div class="step"><b>2</b><div><h3>Elige hora y pago</h3><p>Paga en línea con Mercado Pago o al recoger en la tienda.</p></div></div>
+    <div class="step"><b>3</b><div><h3>Recoge en la tienda</h3><p>Muestra tu folio y llévate tu pedido.</p></div></div>
   </div>
 </div></section>
 
@@ -162,10 +162,10 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:800
   <div><h2 style="margin-bottom:14px">Horario</h2><table class="hours" id="hours"></table></div>
   <div><h2 style="margin-bottom:14px">Dónde estamos</h2><p id="addr"></p><p>WhatsApp: <strong id="phoneTxt"></strong></p><p><a id="mapLink" class="btn alt" href="#">Abrir en Google Maps</a></p><p><a id="fbLink" href="#">Síguenos en Facebook</a></p></div>
   <div><h2 style="margin-bottom:8px">Preguntas</h2>
-    <details><summary>¿Cuánto tiempo apartan mi pedido?</summary><p>Lo guardamos hasta el cierre del día que elegiste para recoger.</p></details>
-    <details><summary>¿Hasta dónde entregan?</summary><p id="zoneTxt"></p></details>
-    <details><summary>¿Cómo pago en línea?</summary><p>Al confirmar te mandamos por WhatsApp el enlace de pago con tarjeta o los datos para transferencia.</p></details>
-    <details><summary>¿Y si algo se agota?</summary><p>Te avisamos por WhatsApp antes de preparar tu pedido y te ofrecemos un cambio.</p></details>
+    <details><summary>¿Cuánto tiempo apartan mi pedido?</summary><p>Si pagas al recoger o ya pagaste en línea, lo guardamos hasta el cierre del día que elegiste.</p></details>
+    <details><summary>¿Cómo pago en línea?</summary><p>Con tarjeta o saldo, en la página de Mercado Pago. Apartamos tus piezas 30 minutos; sin pago, el pedido en línea se cancela solo.</p></details>
+    <details><summary>¿Y si algo se agota?</summary><p>Te avisamos por WhatsApp antes de preparar tu pedido y te ofrecemos un cambio o tu dinero de vuelta.</p></details>
+    <details><summary>¿Puedo cancelar?</summary><p>Escríbenos por WhatsApp con tu folio antes de recoger. Si pagaste en línea, te devolvemos el dinero por Mercado Pago.</p></details>
   </div>
 </div></section>
 
@@ -178,30 +178,26 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:800
     <div id="cartView">
       <div class="ticket" id="lines"></div>
       <form id="form" novalidate>
-        <fieldset><legend>¿Cómo lo quieres?</legend>
-          <label class="opt"><input type="radio" name="mode" value="tienda" checked><span><b>Recoger en tienda</b><small>Sin costo extra · listo en 20 min</small></span></label>
-          <label class="opt"><input type="radio" name="mode" value="domicilio"><span><b>Entrega a domicilio</b><small id="feeTxt"></small></span></label>
-        </fieldset>
         <div class="f"><label for="name">Nombre</label><input id="name" autocomplete="name" required></div>
         <div class="f"><label for="tel">WhatsApp / teléfono</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" required></div>
-        <div class="f" id="whenBox"><label for="when">Hora para recoger</label><select id="when"></select></div>
-        <div class="f hide" id="addrBox"><label for="dir">Dirección de entrega</label><textarea id="dir" rows="2" autocomplete="street-address" placeholder="Calle, número, colonia y referencia"></textarea></div>
+        <div class="f"><label for="when">Hora para recoger en tienda</label><select id="when"></select></div>
         <fieldset><legend>Forma de pago</legend>
-          <label class="opt"><input type="radio" name="pay" value="Pago en línea con tarjeta" checked><span><b>Pagar en línea</b><small>Tarjeta de débito/crédito, enlace seguro de pago</small></span></label>
-          <label class="opt"><input type="radio" name="pay" value="Transferencia"><span><b>Transferencia</b><small>Te enviamos los datos por WhatsApp</small></span></label>
-          <label class="opt"><input type="radio" name="pay" value="Efectivo" ><span><b id="cashLbl">Efectivo en tienda</b><small>Pagas al recoger o al recibir</small></span></label>
+          <label class="opt"><input type="radio" name="pay" value="Mercado Pago" checked><span><b>Pagar en línea</b><small>Tarjeta o saldo, con Mercado Pago</small></span></label>
+          <label class="opt"><input type="radio" name="pay" value="En tienda"><span><b>Pagar al recoger</b><small>Pagas en la tienda al pasar por tu pedido</small></span></label>
         </fieldset>
-        <div class="f"><label for="notes">Notas (opcional)</label><textarea id="notes" rows="2" placeholder="Ej. pan bien rebanado, cambio de $500"></textarea></div>
+        <div class="f"><label for="notes">Notas (opcional)</label><textarea id="notes" rows="2" placeholder="Ej. paso después de las 6, pago con $500"></textarea></div>
         <p class="err" id="err" role="alert"></p>
-        <button class="btn" type="submit" id="send">Enviar pedido</button>
+        <button class="btn" type="submit" id="send">Pagar con Mercado Pago</button>
       </form>
     </div>
     <div id="doneView" class="done hide">
+      <h3 id="doneTitle" role="status"></h3>
       <p>Tu folio</p><div class="folio" id="folio"></div>
-      <p>Último paso: manda el pedido por WhatsApp para que lo preparemos.</p>
-      <a class="btn" id="waBtn" href="#">Enviar por WhatsApp</a>
-      <a class="btn alt hide" id="payBtn" href="#">Pagar en línea ahora</a>
-      <button class="btn alt" id="copyBtn" type="button">Copiar pedido</button>
+      <p id="doneTxt"></p>
+      <p class="err" id="doneErr" role="alert"></p>
+      <button class="btn hide" id="payBtn" type="button">Pagar con Mercado Pago</button>
+      <a class="btn hide" id="waBtn" href="#">Avisar por WhatsApp</a>
+      <button class="btn alt hide" id="checkBtn" type="button">Ya pagué: revisar</button>
       <p class="note" id="waNum"></p>
       <button class="btn alt" id="newBtn" type="button">Hacer otro pedido</button>
     </div>
@@ -220,9 +216,6 @@ const CONFIG={
   direccion:"Corregidora 405, San Miguelito, 52700 Capulhuac de Mirafuentes, Méx.",
   mapa:"https://maps.app.goo.gl/sb1T9P9XZMzquhYb7",
   facebook:"https://www.facebook.com/profile.php?id=61580821344798",
-  linkPago:"",                         // tu enlace de Mercado Pago / Clip / Stripe; vacío = se manda por WhatsApp
-  envio:25, envioGratisDesde:300,    // si cambias estos dos, cambia también supabase/schema.sql
-  zona:"Entregamos en un radio de 3 km de la tienda.",
   horario:[["Lunes a viernes","07:00","21:00"],["Sábado","07:00","21:00"],["Domingo","08:00","15:00"]]
 };
 /* Los productos, precios y existencias se administran en admin.html (base de datos Supabase). */
@@ -257,8 +250,7 @@ const nm=esc(CONFIG.nombre);
 $("#storeName").textContent=CONFIG.nombre;$("#footName").textContent=CONFIG.nombre;document.title=CONFIG.nombre+" · Pedidos";
 $("#addr").textContent=CONFIG.direccion;$("#mapLink").href=CONFIG.mapa;$("#fbLink").href=CONFIG.facebook;
 const pretty=CONFIG.whatsapp.replace(/^521?/,"").replace(/^(55|56|33|81)(\d{4})(\d{4})$/,"$1 $2 $3").replace(/^(\d{3})(\d{3})(\d{4})$/,"$1 $2 $3");
-$("#phoneTxt").textContent=pretty;$("#zoneTxt").textContent=CONFIG.zona;$("#yr").textContent=new Date().getFullYear();
-$("#feeTxt").textContent=`${money(CONFIG.envio)} · gratis desde ${money(CONFIG.envioGratisDesde)}`;
+$("#phoneTxt").textContent=pretty;$("#yr").textContent=new Date().getFullYear();
 $("#hours").innerHTML=CONFIG.horario.map(h=>`<tr><td>${esc(h[0])}</td><td>${esc(h[1])} – ${esc(h[2])}</td></tr>`).join("");
 const todayHours=()=>{const d=new Date().getDay();return CONFIG.horario[d===0?2:d===6?1:0]};
 const toMin=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
@@ -293,12 +285,10 @@ $("#grid").addEventListener("error",e=>{if(e.target.tagName!=="IMG")return;loade
 const items=()=>Object.entries(cart).map(([id,q])=>({p:PRODUCTS.find(x=>x.id==id),q})).filter(x=>x.p&&x.q>0);
 /* misma fórmula que create_order en supabase/schema.sql */
 const lineTotal=(p,q)=>Math.round((p.pc?Math.floor(q/p.pc)*p.pp+(q%p.pc)*p.p:q*p.p)*100)/100;
-const mode=()=>document.querySelector('input[name=mode]:checked').value;
-function totals(){const sub=items().reduce((a,x)=>a+lineTotal(x.p,x.q),0),fee=mode()==="domicilio"&&sub>0&&sub<CONFIG.envioGratisDesde?CONFIG.envio:0;return{sub,fee,tot:sub+fee}}
 function drawCart(){
- const it=items(),t=totals();$("#count").textContent=it.reduce((a,x)=>a+x.q,0);
+ const it=items(),total=it.reduce((a,x)=>a+lineTotal(x.p,x.q),0);$("#count").textContent=it.reduce((a,x)=>a+x.q,0);
  $("#lines").innerHTML=it.length?it.map(x=>`<div class="line"><div><b>${esc(x.p.n)}</b><small>${esc(x.p.b)}${x.p.m?" · "+esc(x.p.m):""} · ${money(x.p.p)} c/u${x.p.pc?` · ${x.p.pc} × ${money(x.p.pp)}`:""}</small></div><div class="qty"><button data-dec="${x.p.id}" aria-label="Quitar uno">−</button><span>${x.q}</span><button data-inc="${x.p.id}" aria-label="Agregar uno" ${x.q>=x.p.s?"disabled":""}>+</button></div><b style="white-space:nowrap">${money(lineTotal(x.p,x.q))}</b></div>`).join("")+
-  `<div class="tot" style="margin-top:8px"><span>Subtotal</span><span>${money(t.sub)}</span></div><div class="tot"><span>Envío</span><span>${mode()==="domicilio"?(t.fee?money(t.fee):"Gratis"):"Recoges en tienda"}</span></div><div class="tot big"><span>Total</span><span>${money(t.tot)}</span></div>`
+  `<div class="tot big"><span>Total</span><span>${money(total)}</span></div>`
   :`<div class="empty">Tu pedido está vacío.<br><a href="#productos" id="goShop">Ver productos</a></div>`;
  $("#form").classList.toggle("hide",!it.length);
 }
@@ -315,49 +305,106 @@ $("#q").addEventListener("input",drawGrid);$("#onlyStock").addEventListener("cha
 const toggle=on=>{$("#drawer").classList.toggle("on",on);$("#shade").classList.toggle("on",on);$("#drawer").setAttribute("aria-hidden",!on);if(on)$("#closeCart").focus()};
 $("#openCart").onclick=()=>toggle(true);$("#closeCart").onclick=()=>toggle(false);$("#shade").onclick=()=>toggle(false);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
-document.querySelectorAll("input[name=mode]").forEach(r=>r.addEventListener("change",()=>{const dom=mode()==="domicilio";
- $("#addrBox").classList.toggle("hide",!dom);$("#whenBox").classList.toggle("hide",dom);$("#cashLbl").textContent=dom?"Efectivo al recibir":"Efectivo en tienda";drawCart()}));
 
-let lastMsg="",sending=false,attempt={sig:"",key:null};
+const PK=K+"-pago"; /* pedido en espera de pago: {clave,msg,ts} */
+let order=null,sending=false,paying=false,checks=0,attempt={sig:"",key:null};
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const payMode=()=>document.querySelector('input[name=pay]:checked').value;
+const sendLabel=()=>payMode()==="Mercado Pago"?"Pagar con Mercado Pago":"Apartar pedido";
+document.querySelectorAll("input[name=pay]").forEach(r=>r.addEventListener("change",()=>$("#send").textContent=sendLabel()));
+const showInStore=(folio,hora,msg)=>showDone("Pedido apartado",`Pagas al recoger en tienda: ${hora}`,{folio,wa:msg+"\nPago: al recoger en tienda"});
+const remember=()=>{try{order?localStorage.setItem(PK,JSON.stringify(order)):localStorage.removeItem(PK)}catch(e){}};
+
+function showDone(title,text,{folio="",pay=false,wa="",check=false}={}){
+ $("#doneTitle").textContent=title;$("#doneTxt").textContent=text;$("#folio").textContent=folio;$("#doneErr").textContent="";
+ $("#payBtn").classList.toggle("hide",!pay);$("#checkBtn").classList.toggle("hide",!check);$("#waBtn").classList.toggle("hide",!wa);
+ if(wa)$("#waBtn").href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent(wa);
+ $("#waNum").textContent="¿Dudas? Escríbenos al "+pretty+" con tu folio.";
+ $("#cartView").classList.add("hide");$("#doneView").classList.remove("hide");
+}
+function backToCart(){checks++;order=null;remember();$("#doneView").classList.add("hide");$("#cartView").classList.remove("hide");slots()}
+
+/* pregunta a la base cómo va el pago; el aviso de Mercado Pago puede tardar unos segundos */
+async function checkOrder(retries=0){
+ if(!order||!sb)return;
+ const run=++checks;
+ let res;try{res=await sb.rpc("order_status",{p_clave:order.clave})}catch(x){res={error:x}}
+ if(run!==checks)return;
+ const o=res.data;
+ if(res.error)return showDone("No pudimos revisar tu pago","Revisa tu conexión e intenta de nuevo.",{check:true});
+ if(!o)return backToCart();
+ const msg=(order.msg||`*Pedido ${o.folio}* – ${CONFIG.nombre}\nTotal: ${money(Number(o.total))}`);
+ if(o.pago==="En tienda"&&o.estado==="pendiente")return showInStore(o.folio,o.hora,msg);
+ if(o.pago_estado==="pagado")return showDone("¡Pago recibido! ✓",`Recoge en tienda: ${o.hora}`,{folio:o.folio,wa:msg+"\nPagado en línea (Mercado Pago)"});
+ if(o.pago_estado==="reembolsar")return showDone("Pedido cancelado","Recibimos tu pago de un pedido cancelado. Escríbenos para devolverte tu dinero.",{folio:o.folio,wa:`Hola, necesito el reembolso del pedido ${o.folio}.`});
+ if(o.estado!=="pendiente")return showDone("Pedido cancelado","Se venció el tiempo para pagar o se canceló. Haz tu pedido de nuevo.",{folio:o.folio});
+ showDone("Falta tu pago",`Total ${money(Number(o.total))}. Apartamos tus piezas 30 minutos.`,{folio:o.folio,pay:true,check:true});
+ if(retries>0)setTimeout(()=>{if(run===checks)checkOrder(retries-1)},3000);
+}
+
+async function pay(){
+ if(paying||!order)return;
+ paying=true;$("#payBtn").disabled=true;$("#payBtn").textContent="Abriendo Mercado Pago…";$("#doneErr").textContent="";
+ let url="",error="";
+ try{
+  const res=await sb.functions.invoke("mp-checkout",{body:{clave:order.clave}});
+  if(res.error){try{error=(await res.error.context.json()).error}catch(e){}}
+  else url=res.data.init_point;
+ }catch(e){console.error(e)}
+ if(url)return location.assign(url);
+ paying=false;$("#payBtn").disabled=false;$("#payBtn").textContent="Pagar con Mercado Pago";
+ $("#doneErr").textContent=error||"No se pudo abrir el pago. Intenta de nuevo.";
+}
+
 $("#form").addEventListener("submit",async e=>{
  e.preventDefault();if(sending)return;
- const name=$("#name").value.trim(),tel=$("#tel").value.replace(/\D/g,""),dom=mode()==="domicilio",dir=$("#dir").value.trim();
+ const name=$("#name").value.trim(),tel=$("#tel").value.replace(/\D/g,"");
  if(!name)return $("#err").textContent="Escribe tu nombre.";
  if(tel.length<10)return $("#err").textContent="Escribe un teléfono de 10 dígitos.";
- if(dom&&dir.length<8)return $("#err").textContent="Escribe tu dirección completa.";
  if(!sb||status!=="ok"||!items().length)return $("#err").textContent="No podemos recibir pedidos en este momento. Intenta más tarde.";
  $("#err").textContent="";
- const pay=document.querySelector('input[name=pay]:checked').value,notes=$("#notes").value.trim(),when=$("#when").value;
- const cliente={nombre:name,telefono:tel,modo:mode(),direccion:dir,hora:when,pago:pay,notas:notes};
+ const notes=$("#notes").value.trim(),when=$("#when").value;
+ const cliente={nombre:name,telefono:tel,modo:"tienda",hora:when,pago:payMode(),notas:notes};
  const lines=items().map(x=>({id:x.p.id,cantidad:x.q}));
  /* la misma clave al reintentar el mismo pedido evita descontar dos veces */
  const sig=JSON.stringify([cliente,lines]);if(sig!==attempt.sig)attempt={sig,key:uuid()};
- sending=true;$("#send").disabled=true;$("#send").textContent="Enviando…";
+ sending=true;$("#send").disabled=true;$("#send").textContent="Apartando tu pedido…";
  let res;
  try{res=await sb.rpc("create_order",{cliente:{...cliente,clave:attempt.key},items:lines})}catch(x){res={error:x}}
- sending=false;$("#send").disabled=false;$("#send").textContent="Enviar pedido";
+ sending=false;$("#send").disabled=false;$("#send").textContent=sendLabel();
  if(res.error){
   /* P0001 = mensaje escrito por nosotros en la base (p. ej. falta de existencia) */
   $("#err").textContent=res.error.code==="P0001"?res.error.message:"No se pudo enviar el pedido. Revisa tu conexión e intenta de nuevo.";
   return loadProducts();
  }
- const o=res.data,folio=o.folio;attempt={sig:"",key:null};
- lastMsg=[`*Nuevo pedido ${folio}* – ${CONFIG.nombre}`,"",...o.partidas.map(x=>`• ${x.cantidad} × ${x.nombre} (${x.marca}) — ${money(Number(x.importe))}`),"",
-  `Subtotal: ${money(Number(o.subtotal))}`,dom?`Envío: ${Number(o.envio)?money(Number(o.envio)):"Gratis"}`:"",`*Total: ${money(Number(o.total))}*`,"",
-  `Cliente: ${name}`,`Tel: ${tel}`,dom?`Entrega a domicilio: ${dir}`:`Recoger en tienda: ${when}`,`Pago: ${pay}`,
+ const o=res.data;
+ const msg=[`*Pedido ${o.folio}* – ${CONFIG.nombre}`,"",...o.partidas.map(x=>`• ${x.cantidad} × ${x.nombre} (${x.marca}) — ${money(Number(x.importe))}`),"",
+  `*Total: ${money(Number(o.total))}*`,"",`Cliente: ${name}`,`Tel: ${tel}`,`Recoger en tienda: ${when}`,
   notes?`Notas: ${notes}`:""].filter((l,i,a)=>l!==""||a[i-1]!=="").join("\n");
- $("#folio").textContent=folio;$("#waBtn").href="https://wa.me/"+CONFIG.whatsapp+"?text="+encodeURIComponent(lastMsg);
- const online=pay.startsWith("Pago en línea")&&CONFIG.linkPago;$("#payBtn").classList.toggle("hide",!online);if(online)$("#payBtn").href=CONFIG.linkPago;
- $("#waNum").textContent="Si el botón no abre WhatsApp, escríbenos al "+pretty+" con tu folio.";
- $("#cartView").classList.add("hide");$("#doneView").classList.remove("hide");
- try{localStorage.setItem(K+"-cliente",JSON.stringify({name,tel,dir}))}catch(e){}
+ checks++;order=cliente.pago==="Mercado Pago"?{clave:attempt.key,msg,ts:Date.now()}:null;remember();attempt={sig:"",key:null};
+ try{localStorage.setItem(K+"-cliente",JSON.stringify({name,tel}))}catch(e){}
  /* el pedido ya quedó registrado: vaciar carrito y refrescar existencias */
  cart={};save();$("#notes").value="";loadProducts();
+ if(!order)return showInStore(o.folio,when,msg);
+ showDone("Pedido apartado","Te llevamos a Mercado Pago para pagar.",{folio:o.folio,pay:true,check:true});
+ pay();
 });
-$("#copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(lastMsg);$("#copyBtn").textContent="¡Copiado!"}catch(e){$("#copyBtn").textContent="No se pudo copiar"}};
-$("#newBtn").onclick=()=>{$("#doneView").classList.add("hide");$("#cartView").classList.remove("hide");$("#copyBtn").textContent="Copiar pedido";slots()};
-try{const c=JSON.parse(localStorage.getItem(K+"-cliente")||"null");if(c){$("#name").value=c.name||"";$("#tel").value=c.tel||"";$("#dir").value=c.dir||""}}catch(e){}
+$("#payBtn").onclick=pay;
+$("#checkBtn").onclick=()=>checkOrder();
+$("#newBtn").onclick=backToCart;
+try{const c=JSON.parse(localStorage.getItem(K+"-cliente")||"null");if(c){$("#name").value=c.name||"";$("#tel").value=c.tel||""}}catch(e){}
+/* al volver con "atrás" desde Mercado Pago, empezar de cero */
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+
+/* regreso de Mercado Pago (?pago=…&clave=…) o pedido que quedó pendiente */
+{const params=new URLSearchParams(location.search),clave=params.get("clave");
+ try{order=JSON.parse(localStorage.getItem(PK)||"null")}catch(e){order=null}
+ if(order&&Date.now()-order.ts>864e5)order=null;
+ if(clave&&order?.clave!==clave)order={clave,msg:"",ts:Date.now()};
+ remember();
+ if(clave)history.replaceState(null,"",location.pathname);
+ if(order){showDone("Revisando tu pago…","");toggle(!!clave);checkOrder(clave&&params.get("pago")!=="error"?8:0)}
+}
 
 drawGrid();drawCart();loadProducts();
 }
