@@ -123,7 +123,7 @@ dialog::backdrop{background:rgba(20,10,5,.5)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="icons.js"></script>
-<script src="ticket.js"></script>
+<script src="ticket.js?v=2"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -277,7 +277,6 @@ function payTag(o){
  return `<span class="tag low">${o.pago==="Mercado Pago"?"Esperando pago":"Paga en tienda"}</span>`;
 }
 const ticketUrl=o=>new URL("index.html?ticket="+o.clave,location.href).href;
-const waTicket=o=>"https://wa.me/"+(o.telefono.length===10?"52":"")+o.telefono+"?text="+encodeURIComponent(`Hola ${o.cliente}, este es tu ticket:\n${ticketText(ticketData(o))}\n${ticketUrl(o)}`);
 async function loadOrders(){
  let query=sb.from("orders").select("*, order_items(*)").order("created_at",{ascending:false}).limit(100);
  const f=$("#state").value;
@@ -291,13 +290,17 @@ async function loadOrders(){
   <div><b>${esc(o.cliente)}</b> · <a href="tel:${esc(o.telefono)}">${esc(o.telefono)}</a><br>
   ${o.modo==="domicilio"?"A domicilio: "+esc(o.direccion):"Recoge en tienda: "+esc(o.hora)}<br>Pago: ${esc(o.pago)}${o.mp_payment?" · operación "+esc(o.mp_payment):""}${o.notas?"<br>Notas: "+esc(o.notas):""}</div>
   <table>${o.order_items.map(i=>`<tr><td>${i.cantidad} × ${esc(i.nombre)} (${esc(i.marca)})</td><td>${money(i.importe)}</td></tr>`).join("")}${Number(o.envio)?`<tr><td>Envío</td><td>${money(o.envio)}</td></tr>`:""}</table>
-  ${o.clave?`<div class="acts"><a href="${esc(ticketUrl(o))}" target="_blank">Ver ticket</a><a href="${esc(waTicket(o))}" target="_blank" rel="noopener noreferrer">Enviar ticket al cliente por WhatsApp</a></div>`:""}
+  ${o.clave?`<div class="acts"><a href="${esc(ticketUrl(o))}" target="_blank">Ver ticket</a><button class="btn alt" type="button" data-act="pdf">Enviar ticket PDF al cliente</button></div>`:""}
   ${o.estado==="pendiente"?`<div class="acts"><button class="btn" type="button" data-act="deliver_order" ${unpaid(o)?"disabled":""}>Marcar entregado</button><button class="btn alt" type="button" data-act="cancel_order">Cancelar (regresa existencia)</button></div>`:""}
  </article>`).join("")||`<p class="soft">No hay pedidos.</p>`;
 }
 $("#orders").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-act]");if(!b)return;
  const o=orders.find(x=>x.id==b.closest(".card").dataset.id);
+ if(b.dataset.act==="pdf"){
+  if(ticketSend(ticketPdf(ticketData(o)),(o.telefono.length===10?"52":"")+o.telefono))say("PDF descargado: adjúntalo en el chat del cliente.");
+  return;
+ }
  if(b.dataset.act==="cancel_order"&&!confirm(`¿Cancelar el pedido ${o.folio}? Las piezas regresan al inventario.${o.pago_estado==="pagado"?" Ya está pagado: después devuelve el dinero en Mercado Pago.":""}`))return;
  b.disabled=true;
  const{error}=await sb.rpc(b.dataset.act,{p_id:o.id});

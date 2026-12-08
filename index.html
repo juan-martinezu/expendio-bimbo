@@ -259,7 +259,7 @@ body.viendo-ticket>:not(#tk){display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="icons.js"></script>
-<script src="ticket.js"></script>
+<script src="ticket.js?v=2"></script>
 <script>
 {
 /* ======== CONFIGURACIÓN: cambia aquí los datos de tu expendio ======== */
@@ -450,8 +450,9 @@ $("#newBtn").onclick=backToCart;
 try{const c=JSON.parse(localStorage.getItem(K+"-cliente")||"null");if(c){$("#name").value=c.name||$("#name").value;$("#tel").value=c.tel||""}}catch(e){}
 /* cuenta del comprador (opcional). El botón solo aparece si hay algún método activado en Supabase. */
 let user=null,providers=false,emailOn=false,mode="login";
-const userName=()=>user?.user_metadata?.full_name||user?.email||"";
-const firstName=()=>(user?.user_metadata?.full_name||user?.email?.split("@")[0]||"").trim().split(/\s+/)[0];
+const metaName=()=>user?.user_metadata?.full_name||user?.user_metadata?.name||"";
+const userName=()=>metaName()||user?.email||"";
+const firstName=()=>(metaName()||user?.email?.split("@")[0]||"Mi cuenta").trim().split(/\s+/)[0];
 const MODES={login:["Entra con tu correo","Entrar"],signup:["Crea tu cuenta","Crear cuenta"],forgot:["Recupera tu contraseña","Enviarme el enlace"],newpass:["Escribe tu nueva contraseña","Guardar contraseña"]};
 function drawAcct(){
  const nuevo=mode==="newpass";
@@ -550,19 +551,12 @@ async function showTicket(clave){
   <hr>${dl([["Fecha",t.fecha],["Cliente",t.cliente],["Teléfono",t.tel]])}
   <hr><table><tr><th colspan="2">Producto</th><th>Importe</th></tr>${t.partidas.map(x=>`<tr><td>${x.cantidad}</td><td>${esc(x.nombre)}<br><small>${esc(x.marca)}</small></td><td>${money(Number(x.importe))}</td></tr>`).join("")}</table>
   <hr><div class="sum"><span>TOTAL</span><span>${money(t.total)}</span></div>
-  <hr>${dl([["Pago",t.pago],["Recoger",t.hora],["Notas",t.notas]])}
-  <hr><p><b>¡Gracias por su compra!</b></p><p>Muestre su folio al recoger</p></article>
-  <button class="btn noprint" type="button" id="share">Compartir ticket</button>
+  <hr>${dl([["Pago",t.pago],["Recoger",ticketPorRecoger(t)?t.hora:""],["Notas",t.notas]])}
+  <hr><p><b>¡Gracias por su compra!</b></p>${ticketPorRecoger(t)?"<p>Muestre su folio al recoger</p>":""}</article>
+  <button class="btn noprint" type="button" id="share">Enviar ticket en PDF</button>
   <button class="btn alt noprint" type="button" id="print">Imprimir / PDF</button>${back}`;
  $("#print").onclick=()=>print();
- /* la imagen se prepara antes: compartir solo funciona justo después del toque */
- let file=null;ticketCanvas(t,SHOP).toBlob(b=>{if(b)file=new File([b],`ticket-${t.folio}.png`,{type:"image/png"})});
- $("#share").onclick=()=>{
-  const url=ticketUrl(clave);
-  if(file&&navigator.canShare?.({files:[file]}))return void navigator.share({files:[file],text:`Ticket ${t.folio} – ${CONFIG.nombre}\n${url}`}).catch(()=>{});
-  if(file){const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-  open("https://wa.me/?text="+encodeURIComponent(ticketText(t,SHOP)+"\n"+url),"_blank");
- };
+ $("#share").onclick=()=>{if(ticketSend(ticketPdf(t,SHOP)))$("#share").textContent="PDF descargado: adjúntalo en el chat"};
 }
 /* al volver con "atrás" desde Mercado Pago, empezar de cero */
 addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
