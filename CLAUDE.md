@@ -30,5 +30,5 @@ Static order site for a Bimbo expendio (Mexican bread shop). `index.html` (store
 ## Notes
 
 - `assets/logo.png` is the shop logo (256×256, transparent background); the `<img>` removes itself on error and only the name shows.
-- Current `CONFIG` WhatsApp/address are sample data.
+- `CONFIG` WhatsApp/address/map are the real shop data.
 - Footer disclaimer about Bimbo trademarks should stay.

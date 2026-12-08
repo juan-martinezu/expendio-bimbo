@@ -217,8 +217,8 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:800
 const CONFIG={
   nombre:"Expendio Bimbo",
   whatsapp:"5217223982275",          // 52 + 1 + 10 dígitos, sin espacios
-  direccion:"Av. Hidalgo 120, Col. Centro, junto a la farmacia",
-  mapa:"https://maps.google.com/?q=Av.+Hidalgo+120+Centro",
+  direccion:"Corregidora 405, San Miguelito, 52700 Capulhuac de Mirafuentes, Méx.",
+  mapa:"https://maps.app.goo.gl/sb1T9P9XZMzquhYb7",
   facebook:"https://www.facebook.com/profile.php?id=61580821344798",
   linkPago:"",                         // tu enlace de Mercado Pago / Clip / Stripe; vacío = se manda por WhatsApp
   envio:25, envioGratisDesde:300,    // si cambias estos dos, cambia también supabase/schema.sql
@@ -256,7 +256,7 @@ async function loadProducts(){
 const nm=esc(CONFIG.nombre);
 $("#storeName").textContent=CONFIG.nombre;$("#footName").textContent=CONFIG.nombre;document.title=CONFIG.nombre+" · Pedidos";
 $("#addr").textContent=CONFIG.direccion;$("#mapLink").href=CONFIG.mapa;$("#fbLink").href=CONFIG.facebook;
-const pretty=CONFIG.whatsapp.replace(/^521?/,"").replace(/(\d{2})(\d{4})(\d{4})/,"$1 $2 $3");
+const pretty=CONFIG.whatsapp.replace(/^521?/,"").replace(/^(55|56|33|81)(\d{4})(\d{4})$/,"$1 $2 $3").replace(/^(\d{3})(\d{3})(\d{4})$/,"$1 $2 $3");
 $("#phoneTxt").textContent=pretty;$("#zoneTxt").textContent=CONFIG.zona;$("#yr").textContent=new Date().getFullYear();
 $("#feeTxt").textContent=`${money(CONFIG.envio)} · gratis desde ${money(CONFIG.envioGratisDesde)}`;
 $("#hours").innerHTML=CONFIG.horario.map(h=>`<tr><td>${esc(h[0])}</td><td>${esc(h[1])} – ${esc(h[2])}</td></tr>`).join("");
