@@ -401,7 +401,7 @@ const remember=()=>{try{order?localStorage.setItem(PK,JSON.stringify(order)):loc
 const ticketUrl=clave=>new URL("index.html?ticket="+clave,location.href).href;
 let done={clave:"",folio:""};
 function showDone(title,text,{folio="",pay=false,wa="",check=false,clave="",cancel=false}={}){
- done={clave,folio};
+ done={clave,folio,cancel:cancel&&!!clave};
  $("#switchBtn").classList.toggle("hide",!(pay&&clave));$("#cancelBtn").classList.toggle("hide",!(cancel&&clave));
  $("#doneTitle").textContent=title;$("#doneTxt").textContent=text;$("#folio").textContent=folio;$("#doneErr").textContent="";
  $("#payBtn").classList.toggle("hide",!pay);$("#checkBtn").classList.toggle("hide",!check);$("#waBtn").classList.toggle("hide",!wa);
@@ -410,7 +410,7 @@ function showDone(title,text,{folio="",pay=false,wa="",check=false,clave="",canc
  $("#waNum").textContent="¿Dudas? Escríbenos al "+pretty+" con tu folio.";
  $("#cartView").classList.add("hide");$("#doneView").classList.remove("hide");
 }
-function backToCart(){checks++;order=null;remember();$("#doneView").classList.add("hide");$("#cartView").classList.remove("hide");slots()}
+function backToCart(){checks++;order=null;done={};remember();$("#doneView").classList.add("hide");$("#cartView").classList.remove("hide");slots()}
 
 /* pregunta a la base cómo va el pago; el aviso de Mercado Pago puede tardar unos segundos */
 async function checkOrder(retries=0){
@@ -482,6 +482,7 @@ async function cancelOrder(clave,folio){
  let res;try{res=await sb.rpc("cancel_my_order",{p_clave:clave})}catch(x){res={error:x}}
  if(res.error)return res.error.code==="P0001"?res.error.message:"No se pudo cancelar. Intenta de nuevo.";
  if(order?.clave===clave){checks++;order=null;remember()}
+ if(done.clave===clave)done.cancel=false;
  loadProducts();return "";
 }
 $("#cancelBtn").onclick=async()=>{
@@ -606,13 +607,27 @@ async function loadProfile(){
 }
 function accountChanged(){
  const id=user?.id||"";if(id===profileOf)return;
- /* al salir se borran los datos que eran de la cuenta */
- if(profileOf){$("#name").value="";$("#tel").value="";try{localStorage.removeItem(K+"-cliente")}catch(e){}}
+ /* al salir se borra de este navegador todo lo de la cuenta: datos, carrito y pedido en pantalla */
+ if(profileOf){
+  $("#name").value="";$("#tel").value="";$("#notes").value="";try{localStorage.removeItem(K+"-cliente")}catch(e){}
+  cart={};save();attempt={sig:"",key:null};backToCart();drawGrid();drawCart();loadProducts();
+ }
  profileOf=id;profile=null;editWho=false;editProf=false;badPhoto="";
  if(id)setTimeout(loadProfile); /* fuera del aviso de sesión: ahí no se puede consultar */
 }
 $("#whoEdit").onclick=()=>{editWho=true;drawWho();$("#name").focus()};
-const signOut=async()=>{await sb.auth.signOut({scope:"local"});$("#myOrders").innerHTML="";$("#acct").close();$("#acctMenu").classList.add("hide")};
+/* salir cancela el pedido sin pagar que está en pantalla, para no dejarlo a quien use la tienda después */
+const signOut=async()=>{
+ $("#acctMenu").classList.add("hide");
+ if(done.cancel){
+  const{clave,folio}=done;
+  if(!confirm(`Tienes el pedido ${folio} pendiente. Al salir se cancela y las piezas regresan a la tienda. Si ya lo pagaste, no salgas todavía. ¿Salir y cancelarlo?`))return;
+  let res;try{res=await sb.rpc("cancel_my_order",{p_clave:clave})}catch(x){res={error:x}}
+  /* P0001 = ya pagado, entregado o cancelado: se sale sin tocarlo */
+  if(res.error&&res.error.code!=="P0001")return alert("No pudimos cancelar tu pedido. Revisa tu conexión e intenta de nuevo.");
+ }
+ await sb.auth.signOut({scope:"local"});$("#myOrders").innerHTML="";$("#acct").close();
+};
 $("#whoOut").onclick=$("#menuOut").onclick=signOut;
 const openAccount=()=>{setMode("login");$("#acctMenu").classList.add("hide");$("#acct").showModal();if(user)loadMyOrders()};
 $("#menuOrders").onclick=openAccount;
